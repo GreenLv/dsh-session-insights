@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
   "renderer_version": 3,
-  "generated_at": "2026-12-03T04:12:06.634Z",
-  "data_through": "2026-12-02",
+  "generated_at": "2026-12-04T05:29:45.971Z",
+  "data_through": "2026-12-03",
   "period": {
     "start": "2026-08-22",
-    "end": "2026-12-02"
+    "end": "2026-12-03"
   },
   "title": "dsh-session-insights npm download history",
   "project": "dsh-session-insights",
@@ -16,7 +16,7 @@
       "label": "dsh-session-insights",
       "color": "#2563eb",
       "start": "2026-08-22",
-      "total": 9124,
+      "total": 9178,
       "downloads": [
         {
           "day": "2026-08-22",
@@ -530,8 +530,13 @@
         },
         {
           "day": "2026-12-02",
+          "downloads": 54,
+          "cumulative": 9178
+        },
+        {
+          "day": "2026-12-03",
           "downloads": 0,
-          "cumulative": 9124
+          "cumulative": 9178
         }
       ]
     }
@@ -1049,24 +1054,29 @@
     },
     {
       "day": "2026-12-02",
+      "downloads": 54,
+      "cumulative": 9178
+    },
+    {
+      "day": "2026-12-03",
       "downloads": 0,
-      "cumulative": 9124
+      "cumulative": 9178
     }
   ],
   "sources": [
     {
       "package": "dsh-session-insights",
       "start": "2026-08-22",
-      "end": "2026-12-02",
-      "range": "https://api.npmjs.org/downloads/range/2026-08-22:2026-12-02/dsh-session-insights",
-      "point": "https://api.npmjs.org/downloads/point/2026-08-22:2026-12-02/dsh-session-insights"
+      "end": "2026-12-03",
+      "range": "https://api.npmjs.org/downloads/range/2026-08-22:2026-12-03/dsh-session-insights",
+      "point": "https://api.npmjs.org/downloads/point/2026-08-22:2026-12-03/dsh-session-insights"
     }
   ],
-  "observation_through": "2026-12-02",
+  "observation_through": "2026-12-03",
   "settlement": {
     "mode": "latest-available-day",
     "latest_day_status": "provisional",
-    "stable_through": "2026-11-30",
+    "stable_through": "2026-12-01",
     "minimum_age_days": 2,
     "minimum_observation_span_hours": 12
   },
