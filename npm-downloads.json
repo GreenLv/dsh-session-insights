@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
   "renderer_version": 3,
-  "generated_at": "2026-12-09T18:18:05.648Z",
-  "data_through": "2026-12-08",
+  "generated_at": "2026-12-10T20:03:46.529Z",
+  "data_through": "2026-12-09",
   "period": {
     "start": "2026-08-22",
-    "end": "2026-12-08"
+    "end": "2026-12-09"
   },
   "title": "dsh-session-insights npm download history",
   "project": "dsh-session-insights",
@@ -16,7 +16,7 @@
       "label": "dsh-session-insights",
       "color": "#2563eb",
       "start": "2026-08-22",
-      "total": 9806,
+      "total": 9961,
       "downloads": [
         {
           "day": "2026-08-22",
@@ -285,283 +285,288 @@
         },
         {
           "day": "2026-10-14",
-          "downloads": 0,
-          "cumulative": 3749
+          "downloads": 99,
+          "cumulative": 3848
         },
         {
           "day": "2026-10-15",
           "downloads": 66,
-          "cumulative": 3815
+          "cumulative": 3914
         },
         {
           "day": "2026-10-16",
           "downloads": 62,
-          "cumulative": 3877
+          "cumulative": 3976
         },
         {
           "day": "2026-10-17",
           "downloads": 73,
-          "cumulative": 3950
+          "cumulative": 4049
         },
         {
           "day": "2026-10-18",
           "downloads": 336,
-          "cumulative": 4286
+          "cumulative": 4385
         },
         {
           "day": "2026-10-19",
           "downloads": 116,
-          "cumulative": 4402
+          "cumulative": 4501
         },
         {
           "day": "2026-10-20",
           "downloads": 130,
-          "cumulative": 4532
+          "cumulative": 4631
         },
         {
           "day": "2026-10-21",
           "downloads": 109,
-          "cumulative": 4641
+          "cumulative": 4740
         },
         {
           "day": "2026-10-22",
           "downloads": 127,
-          "cumulative": 4768
+          "cumulative": 4867
         },
         {
           "day": "2026-10-23",
           "downloads": 74,
-          "cumulative": 4842
+          "cumulative": 4941
         },
         {
           "day": "2026-10-24",
           "downloads": 81,
-          "cumulative": 4923
+          "cumulative": 5022
         },
         {
           "day": "2026-10-25",
           "downloads": 252,
-          "cumulative": 5175
+          "cumulative": 5274
         },
         {
           "day": "2026-10-26",
           "downloads": 113,
-          "cumulative": 5288
+          "cumulative": 5387
         },
         {
           "day": "2026-10-27",
           "downloads": 113,
-          "cumulative": 5401
+          "cumulative": 5500
         },
         {
           "day": "2026-10-28",
           "downloads": 117,
-          "cumulative": 5518
+          "cumulative": 5617
         },
         {
           "day": "2026-10-29",
           "downloads": 82,
-          "cumulative": 5600
+          "cumulative": 5699
         },
         {
           "day": "2026-10-30",
           "downloads": 71,
-          "cumulative": 5671
+          "cumulative": 5770
         },
         {
           "day": "2026-10-31",
           "downloads": 100,
-          "cumulative": 5771
+          "cumulative": 5870
         },
         {
           "day": "2026-11-01",
           "downloads": 80,
-          "cumulative": 5851
+          "cumulative": 5950
         },
         {
           "day": "2026-11-02",
           "downloads": 69,
-          "cumulative": 5920
+          "cumulative": 6019
         },
         {
           "day": "2026-11-03",
           "downloads": 226,
-          "cumulative": 6146
+          "cumulative": 6245
         },
         {
           "day": "2026-11-04",
           "downloads": 106,
-          "cumulative": 6252
+          "cumulative": 6351
         },
         {
           "day": "2026-11-05",
           "downloads": 83,
-          "cumulative": 6335
+          "cumulative": 6434
         },
         {
           "day": "2026-11-06",
           "downloads": 91,
-          "cumulative": 6426
+          "cumulative": 6525
         },
         {
           "day": "2026-11-07",
           "downloads": 275,
-          "cumulative": 6701
+          "cumulative": 6800
         },
         {
           "day": "2026-11-08",
           "downloads": 112,
-          "cumulative": 6813
+          "cumulative": 6912
         },
         {
           "day": "2026-11-09",
           "downloads": 69,
-          "cumulative": 6882
+          "cumulative": 6981
         },
         {
           "day": "2026-11-10",
           "downloads": 87,
-          "cumulative": 6969
+          "cumulative": 7068
         },
         {
           "day": "2026-11-11",
           "downloads": 92,
-          "cumulative": 7061
+          "cumulative": 7160
         },
         {
           "day": "2026-11-12",
           "downloads": 74,
-          "cumulative": 7135
+          "cumulative": 7234
         },
         {
           "day": "2026-11-13",
           "downloads": 263,
-          "cumulative": 7398
+          "cumulative": 7497
         },
         {
           "day": "2026-11-14",
           "downloads": 277,
-          "cumulative": 7675
+          "cumulative": 7774
         },
         {
           "day": "2026-11-15",
           "downloads": 116,
-          "cumulative": 7791
+          "cumulative": 7890
         },
         {
           "day": "2026-11-16",
           "downloads": 90,
-          "cumulative": 7881
+          "cumulative": 7980
         },
         {
           "day": "2026-11-17",
           "downloads": 98,
-          "cumulative": 7979
+          "cumulative": 8078
         },
         {
           "day": "2026-11-18",
           "downloads": 108,
-          "cumulative": 8087
+          "cumulative": 8186
         },
         {
           "day": "2026-11-19",
           "downloads": 86,
-          "cumulative": 8173
+          "cumulative": 8272
         },
         {
           "day": "2026-11-20",
           "downloads": 276,
-          "cumulative": 8449
+          "cumulative": 8548
         },
         {
           "day": "2026-11-21",
           "downloads": 126,
-          "cumulative": 8575
+          "cumulative": 8674
         },
         {
           "day": "2026-11-22",
           "downloads": 109,
-          "cumulative": 8684
+          "cumulative": 8783
         },
         {
           "day": "2026-11-23",
           "downloads": 84,
-          "cumulative": 8768
+          "cumulative": 8867
         },
         {
           "day": "2026-11-24",
           "downloads": 80,
-          "cumulative": 8848
+          "cumulative": 8947
         },
         {
           "day": "2026-11-25",
           "downloads": 70,
-          "cumulative": 8918
+          "cumulative": 9017
         },
         {
           "day": "2026-11-26",
           "downloads": 85,
-          "cumulative": 9003
+          "cumulative": 9102
         },
         {
           "day": "2026-11-27",
           "downloads": 115,
-          "cumulative": 9118
+          "cumulative": 9217
         },
         {
           "day": "2026-11-28",
           "downloads": 80,
-          "cumulative": 9198
+          "cumulative": 9297
         },
         {
           "day": "2026-11-29",
           "downloads": 68,
-          "cumulative": 9266
+          "cumulative": 9365
         },
         {
           "day": "2026-11-30",
           "downloads": 52,
-          "cumulative": 9318
+          "cumulative": 9417
         },
         {
           "day": "2026-12-01",
           "downloads": 52,
-          "cumulative": 9370
+          "cumulative": 9469
         },
         {
           "day": "2026-12-02",
           "downloads": 54,
-          "cumulative": 9424
+          "cumulative": 9523
         },
         {
           "day": "2026-12-03",
           "downloads": 84,
-          "cumulative": 9508
+          "cumulative": 9607
         },
         {
           "day": "2026-12-04",
           "downloads": 63,
-          "cumulative": 9571
+          "cumulative": 9670
         },
         {
           "day": "2026-12-05",
           "downloads": 80,
-          "cumulative": 9651
+          "cumulative": 9750
         },
         {
           "day": "2026-12-06",
           "downloads": 48,
-          "cumulative": 9699
+          "cumulative": 9798
         },
         {
           "day": "2026-12-07",
           "downloads": 39,
-          "cumulative": 9738
+          "cumulative": 9837
         },
         {
           "day": "2026-12-08",
           "downloads": 68,
-          "cumulative": 9806
+          "cumulative": 9905
+        },
+        {
+          "day": "2026-12-09",
+          "downloads": 56,
+          "cumulative": 9961
         }
       ]
     }
@@ -834,299 +839,304 @@
     },
     {
       "day": "2026-10-14",
-      "downloads": 0,
-      "cumulative": 3749
+      "downloads": 99,
+      "cumulative": 3848
     },
     {
       "day": "2026-10-15",
       "downloads": 66,
-      "cumulative": 3815
+      "cumulative": 3914
     },
     {
       "day": "2026-10-16",
       "downloads": 62,
-      "cumulative": 3877
+      "cumulative": 3976
     },
     {
       "day": "2026-10-17",
       "downloads": 73,
-      "cumulative": 3950
+      "cumulative": 4049
     },
     {
       "day": "2026-10-18",
       "downloads": 336,
-      "cumulative": 4286
+      "cumulative": 4385
     },
     {
       "day": "2026-10-19",
       "downloads": 116,
-      "cumulative": 4402
+      "cumulative": 4501
     },
     {
       "day": "2026-10-20",
       "downloads": 130,
-      "cumulative": 4532
+      "cumulative": 4631
     },
     {
       "day": "2026-10-21",
       "downloads": 109,
-      "cumulative": 4641
+      "cumulative": 4740
     },
     {
       "day": "2026-10-22",
       "downloads": 127,
-      "cumulative": 4768
+      "cumulative": 4867
     },
     {
       "day": "2026-10-23",
       "downloads": 74,
-      "cumulative": 4842
+      "cumulative": 4941
     },
     {
       "day": "2026-10-24",
       "downloads": 81,
-      "cumulative": 4923
+      "cumulative": 5022
     },
     {
       "day": "2026-10-25",
       "downloads": 252,
-      "cumulative": 5175
+      "cumulative": 5274
     },
     {
       "day": "2026-10-26",
       "downloads": 113,
-      "cumulative": 5288
+      "cumulative": 5387
     },
     {
       "day": "2026-10-27",
       "downloads": 113,
-      "cumulative": 5401
+      "cumulative": 5500
     },
     {
       "day": "2026-10-28",
       "downloads": 117,
-      "cumulative": 5518
+      "cumulative": 5617
     },
     {
       "day": "2026-10-29",
       "downloads": 82,
-      "cumulative": 5600
+      "cumulative": 5699
     },
     {
       "day": "2026-10-30",
       "downloads": 71,
-      "cumulative": 5671
+      "cumulative": 5770
     },
     {
       "day": "2026-10-31",
       "downloads": 100,
-      "cumulative": 5771
+      "cumulative": 5870
     },
     {
       "day": "2026-11-01",
       "downloads": 80,
-      "cumulative": 5851
+      "cumulative": 5950
     },
     {
       "day": "2026-11-02",
       "downloads": 69,
-      "cumulative": 5920
+      "cumulative": 6019
     },
     {
       "day": "2026-11-03",
       "downloads": 226,
-      "cumulative": 6146
+      "cumulative": 6245
     },
     {
       "day": "2026-11-04",
       "downloads": 106,
-      "cumulative": 6252
+      "cumulative": 6351
     },
     {
       "day": "2026-11-05",
       "downloads": 83,
-      "cumulative": 6335
+      "cumulative": 6434
     },
     {
       "day": "2026-11-06",
       "downloads": 91,
-      "cumulative": 6426
+      "cumulative": 6525
     },
     {
       "day": "2026-11-07",
       "downloads": 275,
-      "cumulative": 6701
+      "cumulative": 6800
     },
     {
       "day": "2026-11-08",
       "downloads": 112,
-      "cumulative": 6813
+      "cumulative": 6912
     },
     {
       "day": "2026-11-09",
       "downloads": 69,
-      "cumulative": 6882
+      "cumulative": 6981
     },
     {
       "day": "2026-11-10",
       "downloads": 87,
-      "cumulative": 6969
+      "cumulative": 7068
     },
     {
       "day": "2026-11-11",
       "downloads": 92,
-      "cumulative": 7061
+      "cumulative": 7160
     },
     {
       "day": "2026-11-12",
       "downloads": 74,
-      "cumulative": 7135
+      "cumulative": 7234
     },
     {
       "day": "2026-11-13",
       "downloads": 263,
-      "cumulative": 7398
+      "cumulative": 7497
     },
     {
       "day": "2026-11-14",
       "downloads": 277,
-      "cumulative": 7675
+      "cumulative": 7774
     },
     {
       "day": "2026-11-15",
       "downloads": 116,
-      "cumulative": 7791
+      "cumulative": 7890
     },
     {
       "day": "2026-11-16",
       "downloads": 90,
-      "cumulative": 7881
+      "cumulative": 7980
     },
     {
       "day": "2026-11-17",
       "downloads": 98,
-      "cumulative": 7979
+      "cumulative": 8078
     },
     {
       "day": "2026-11-18",
       "downloads": 108,
-      "cumulative": 8087
+      "cumulative": 8186
     },
     {
       "day": "2026-11-19",
       "downloads": 86,
-      "cumulative": 8173
+      "cumulative": 8272
     },
     {
       "day": "2026-11-20",
       "downloads": 276,
-      "cumulative": 8449
+      "cumulative": 8548
     },
     {
       "day": "2026-11-21",
       "downloads": 126,
-      "cumulative": 8575
+      "cumulative": 8674
     },
     {
       "day": "2026-11-22",
       "downloads": 109,
-      "cumulative": 8684
+      "cumulative": 8783
     },
     {
       "day": "2026-11-23",
       "downloads": 84,
-      "cumulative": 8768
+      "cumulative": 8867
     },
     {
       "day": "2026-11-24",
       "downloads": 80,
-      "cumulative": 8848
+      "cumulative": 8947
     },
     {
       "day": "2026-11-25",
       "downloads": 70,
-      "cumulative": 8918
+      "cumulative": 9017
     },
     {
       "day": "2026-11-26",
       "downloads": 85,
-      "cumulative": 9003
+      "cumulative": 9102
     },
     {
       "day": "2026-11-27",
       "downloads": 115,
-      "cumulative": 9118
+      "cumulative": 9217
     },
     {
       "day": "2026-11-28",
       "downloads": 80,
-      "cumulative": 9198
+      "cumulative": 9297
     },
     {
       "day": "2026-11-29",
       "downloads": 68,
-      "cumulative": 9266
+      "cumulative": 9365
     },
     {
       "day": "2026-11-30",
       "downloads": 52,
-      "cumulative": 9318
+      "cumulative": 9417
     },
     {
       "day": "2026-12-01",
       "downloads": 52,
-      "cumulative": 9370
+      "cumulative": 9469
     },
     {
       "day": "2026-12-02",
       "downloads": 54,
-      "cumulative": 9424
+      "cumulative": 9523
     },
     {
       "day": "2026-12-03",
       "downloads": 84,
-      "cumulative": 9508
+      "cumulative": 9607
     },
     {
       "day": "2026-12-04",
       "downloads": 63,
-      "cumulative": 9571
+      "cumulative": 9670
     },
     {
       "day": "2026-12-05",
       "downloads": 80,
-      "cumulative": 9651
+      "cumulative": 9750
     },
     {
       "day": "2026-12-06",
       "downloads": 48,
-      "cumulative": 9699
+      "cumulative": 9798
     },
     {
       "day": "2026-12-07",
       "downloads": 39,
-      "cumulative": 9738
+      "cumulative": 9837
     },
     {
       "day": "2026-12-08",
       "downloads": 68,
-      "cumulative": 9806
+      "cumulative": 9905
+    },
+    {
+      "day": "2026-12-09",
+      "downloads": 56,
+      "cumulative": 9961
     }
   ],
   "sources": [
     {
       "package": "dsh-session-insights",
       "start": "2026-08-22",
-      "end": "2026-12-08",
-      "range": "https://api.npmjs.org/downloads/range/2026-08-22:2026-12-08/dsh-session-insights",
-      "point": "https://api.npmjs.org/downloads/point/2026-08-22:2026-12-08/dsh-session-insights"
+      "end": "2026-12-09",
+      "range": "https://api.npmjs.org/downloads/range/2026-08-22:2026-12-09/dsh-session-insights",
+      "point": "https://api.npmjs.org/downloads/point/2026-08-22:2026-12-09/dsh-session-insights"
     }
   ],
-  "observation_through": "2026-12-08",
+  "observation_through": "2026-12-09",
   "settlement": {
     "mode": "latest-available-day",
     "latest_day_status": "provisional",
-    "stable_through": "2026-10-19",
+    "stable_through": "2026-10-13",
     "minimum_age_days": 2,
     "minimum_observation_span_hours": 12
   },
