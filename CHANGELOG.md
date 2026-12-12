@@ -15,6 +15,8 @@ Public releases are listed newest first.
 
 ## 0.9.0 - 2026-12-12
 
+[Issue #9](https://github.com/GreenLv/dsh-session-insights/issues/9) prompted two changes in this release. You can raise the analysis limits in the host profile and trace repeated tool failures to distinct calls.
+
 - Configure native selection and Worker limits in the profile. Distinguish count, input, heap and report errors. Keep the rc.5 target and default selection limits.
 - Follow a tool outcome to matching sessions, search and page through results, and export the filtered selection in the offline report.
 - Preserve distinct tool evidence across repeated failures. Restart earlier semantic runs after upgrading to `v4-dsh022rc5.2`.
