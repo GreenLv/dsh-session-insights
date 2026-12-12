@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { buildReport } from '../plugin/lib/analyzer.js'
 import { validateV4 } from '../plugin/lib/v4.js'
 import {loadTargetPlugin} from './fixtures/target-runtime.mjs'
@@ -116,12 +118,46 @@ test('observe leases release once after clone, clone failure, cancellation and s
   assert.equal(releases,1,mode)
  }
 })
-test('unload cancels owned query and waits; a new plugin instance remains independent',async()=>{
- let dispose, command, finish;const pending=new Promise(r=>finish=r)
- const ctx={effect(fn){dispose=fn()},commands:{register(c){command=c}},tools:{register(){}},sessionQuery:{async listSessions(signal){await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));await pending;return []}}}
- apply(ctx);const operation=command.handler({rawInput:'--deterministic'})
- await new Promise(r=>setImmediate(r));let stopped=false;const unload=dispose().then(()=>stopped=true)
- await new Promise(r=>setImmediate(r));assert.equal(stopped,false);finish();await unload;assert.match((await operation).text,/cancelled/)
+test('unload cancels owned query and waits; a new plugin instance remains independent', async t => {
+  // A clean runner has no default DSH home. Reach the query before testing disposal.
+  const previous = process.env.DSH_HOME
+  const home = mkdtempSync(join(tmpdir(), 'dsi-unload-'))
+  process.env.DSH_HOME = home
+  t.after(() => {
+    if (previous === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previous
+    rmSync(home, {recursive:true, force:true})
+  })
+  let dispose, command, querySignal
+  const pending = Promise.withResolvers()
+  const ctx = {
+    effect(fn) { dispose = fn() },
+    commands: { register(c) { command = c } },
+    tools: { register() {} },
+    sessionQuery: {
+      async listSessions(signal) {
+        querySignal = signal
+        await new Promise(resolve => signal.addEventListener('abort', resolve, {once:true}))
+        await pending.promise
+        return []
+      },
+    },
+  }
+  apply(ctx)
+  const operation = command.handler({rawInput:'--deterministic'})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(querySignal?.aborted, false, 'query must be active before unloading')
+  let stopped = false
+  const unload = dispose().then(() => { stopped = true })
+  assert.equal(querySignal.aborted, true)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(stopped, false)
+  pending.resolve()
+  await unload
+  assert.match((await operation).text, /cancelled/)
+  apply({...ctx, sessionQuery:{async listSessions() { return [] }}})
+  assert.equal((await command.handler({rawInput:'--deterministic'})).kind, 'success')
+  await dispose()
 })
 test('notice helper creates immutable unique producer-owned user messages',()=>{
  const a=_test.orchestrationPrompt({workdir:'/synthetic/run'},'en'),b=_test.orchestrationPrompt({workdir:'/synthetic/run'},'en')
