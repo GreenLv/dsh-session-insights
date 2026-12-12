@@ -434,55 +434,131 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
     }
+    /* The overview keeps a single metric strip above the daily trend. */
+    [hidden] { display: none !important; }
+    body { font-variant-numeric: tabular-nums; }
+    .shell { padding-top: 22px; }
+    header { align-items: center; margin-bottom: 15px; gap: 12px; }
+    h1 { font-size: 26px; font-weight: 650; margin: 0; }
+    h2 { font-weight: 600; font-size: 17px; }
+    .subtle, .exports button, .filter-head, .pager, .chips button { font-size: 13px; }
+    .exports, .filter-head, .pager, .chips, .list-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .exports button, .filter-head button { background: var(--card); }
+    .toc { box-shadow: none; padding: 0; gap: 24px; border: none; margin: 0; background: var(--background); border-radius: 0; border-bottom: 1px solid var(--border); }
+    .toc a, .toc a.active { font-weight: 550; font-size: 15px; padding: 12px 3px; border: none; border-radius: 0; border-bottom: 3px solid transparent; background: none; }
+    .toc a.active { color: var(--primary); border-color: var(--primary); }
+    .toc a:focus-visible { outline-offset: -3px; }
+    .filter-head { margin: 16px 0; }
+    .filter-head label { display: flex; align-items: center; font-size: 14px; white-space: nowrap; gap: 10px; }
+    .filter-head select { width: 185px; background: var(--card); }
+    #scope { margin-left: auto; color: var(--muted-foreground); }
+    .toolbar { margin: 0 0 12px; }
+    .chips button { margin-bottom: 10px; min-height: 32px; padding: 4px 10px; background: var(--accent); overflow-wrap: anywhere; }
+    .kpis { margin: 0; padding: 18px 0; gap: 0; background: var(--card); border-radius: 12px; border: 1px solid var(--border); }
+    .kpis .card { box-shadow: none; border: none; border-radius: 0; padding: 0 18px; }
+    .kpis .card + .card { border-left: 1px solid var(--border); }
+    .kpi-value { font-weight: 620; font-size: 27px; }
+    .kpi-label { font-size: 14px; }
+    section, .two-column, .usage-grid, .scope-heading { margin-top: 16px; }
+    .card, .two-column > section, .usage-grid > section, .toolbar { box-shadow: none; border-radius: 12px; }
+    .overview-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; }
+    .overview-grid > *, .two-column > *, .usage-grid > *, .list-tools > *, .kpis > *, label, input, select { min-width: 0; }
+    .two-column > section, .usage-grid > section { margin-top: 0; }
+    .chart-frame { min-height: 0; }
+    .bar-row { grid-template-columns: minmax(0, 1fr) minmax(36px, 1.2fr) auto; }
+    .bar-row button { padding: 0; min-height: 30px; border: none; background: none; color: var(--primary); text-align: left; }
+    .bar-track { height: 7px; }
+    #signals button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 11px 0; gap: 10px; background: transparent; border: none; border-radius: 0; border-top: 1px solid var(--border); text-align: left; }
+    #signals button:enabled:hover, .bar-row button:hover { text-decoration: underline; color: var(--primary); }
+    #signals strong { font-size: 19px; color: var(--primary); }
+    #signals button:first-child strong, .issue { color: var(--destructive); }
+    button:disabled, #signals button:disabled strong { color: var(--muted-foreground); cursor: default; }
+    .list-tools h2 { margin: 0 auto 0 0; }
+    .list-tools input, .list-tools select { width: min(100%, 210px); }
+    .pager { justify-content: flex-end; padding: 12px 0; color: var(--muted-foreground); }
+    .pager span { margin-right: auto; }
+    .pager button { min-height: 34px; padding: 4px 10px; }
+    .drilldown-item { display: block; padding: 0; }
+    .drilldown-item summary { padding: 12px 0; cursor: pointer; overflow-wrap: anywhere; }
+    .drilldown-item summary strong { margin-left: 4px; font-weight: 550; }
+    .drilldown-item p { margin: 4px 0 6px 18px; }
+    .drilldown-item[open] { background: var(--background); padding: 0 8px 8px; }
+    .about { margin: 20px 0; color: var(--muted-foreground); font-size: 13px; }
+    .about p { margin-top: 6px; }
+    .scope-heading { color: var(--muted-foreground); font-size: 14px; }
+    #activity-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    #activity-table :is(th,td) { border-top: 1px solid var(--border); text-align: right; padding: 8px; overflow-wrap: anywhere; }
+    #activity-table th:first-child { text-align: left; }
+    #activity-table button { color: var(--primary); background: var(--accent); border: none; min-width: 42px; }
+    #activity-table button:hover { text-decoration: underline; }
+    .view { scroll-margin-top: 76px; }
+    .glance-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    @media(max-width: 900px) {
+      .overview-grid, .glance-grid, .two-column { grid-template-columns: 1fr; }
+      #attention { order: -1; }
+      #signals { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+      .kpis { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 12px; padding: 12px 0; }
+      .kpis .card { padding: 0 12px; }
+      .kpis .card:nth-child(odd) { border: none; }
+      .kpis .card:last-child { grid-column: 1/-1; }
+      .kpi-value { font-size: 21px; }
+      .toc { gap: 8px; justify-content: space-between; }
+      .toc a, .toc a.active { flex: 0 1 auto; font-size: 13px; text-align: center; overflow-wrap: anywhere; }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+    }
+    @media(max-width: 600px) {
+      header { display: grid; margin-bottom: 4px; }
+      .shell { padding-top: 12px; }
+      h1 { font-size: 22px; }
+      .exports button, .filter-head button { padding: 5px 8px; font-size: 12px; }
+      .filter-head { margin: 10px 0; }
+      .filter-head label { flex: 1; min-width: 108px; }
+      .filter-head select { width: 100%; }
+      #scope { width: 100%; }
+      .list-tools input, .list-tools select { width: 100%; }
+      .card { padding: 13px; }
+      #signals button { font-size: 13px; padding: 6px 0; }
+      #signals strong { font-size: 16px; }
+      .pager span { width: 100%; }
+      #activity-table :is(table, tbody, tr) { display: block; }
+      #activity-table thead { display: none; }
+      #activity-table th { display: block; }
+      #activity-table td { display: inline-flex; width: 50%; justify-content: space-between; align-items: center; padding: 4px; border: 0; }
+      #activity-table td::before { content: attr(data-label); text-align: left; font-size: 12px; }
+    }
+    #drilldown-title, #families-title { scroll-margin-top: 64px; }
   </style>
 </head>
 <body>
   <main class="shell">
     <header>
-      <div>
-        <h1>DSH 会话洞察</h1>
-        <p class="subtle" id="report-window">任务族、角色与 rollout 使用概览</p>
-        <p class="meta" id="coverage-line"></p>
+      <div><h1>DSH 会话洞察</h1><p class="subtle" id="report-window"></p></div>
+      <div class="exports">
+        <button type="button" id="export-json">导出 JSON 明细</button>
+        <button type="button" id="export-markdown">导出 Markdown 摘要</button>
       </div>
-      <p class="privacy" id="privacy-note">本文件完全在本地运行，不发起网络请求。</p>
     </header>
-
     <nav class="toc" aria-label="报告目录">
-      <a href="#section-glance">一眼看懂</a>
-      <a href="#section-semantic">语义样本</a>
-      <a href="#section-families">任务族</a>
-      <a href="#section-comparison">时段对比</a>
-      <a href="#section-work">你的工作</a>
-      <a href="#section-drilldown">会话明细</a>
-      <a href="#section-usage">使用方式</a>
-      <a href="#section-wins">亮点</a>
-      <a href="#section-friction">摩擦</a>
-      <a href="#section-recommendations">建议</a>
-      <a href="#section-horizon">未来工作流</a>
-      <a href="#evidence-section">证据</a>
+      <a href="#overview">总览</a>
+      <a href="#sessions">会话</a>
+      <a href="#tools">工具与权限</a>
+      <a href="#insights">建议与证据</a>
     </nav>
-
-    <section id="section-glance" aria-labelledby="glance-title">
-      <h2 id="glance-title">一眼看懂</h2>
-      <p class="section-intro">把统计信号转成可行动的结论。以下叙事基于当前报告的完整分析范围；下方筛选器只影响定量图表、工作流和证据片段。</p>
-      <div class="glance-grid" id="glance-grid"></div>
-    </section>
-
-    <section id="section-semantic" aria-labelledby="semantic-title">
-      <h2 id="semantic-title">语义分析范围</h2>
-      <p class="section-intro" id="semantic-status">当前报告未请求语义增强；以下统计仍覆盖完整日志范围。</p>
-      <div class="work-area-grid" id="semantic-workflow-grid"></div>
-    </section>
-
-    <form class="toolbar" id="filters">
+    <form id="filters">
+      <div class="filter-head">
+      <label>项目
+        <select id="project-filter"><option value="">全部项目</option></select>
+      </label>
+        <button type="button" id="toggle" aria-expanded="false" aria-controls="more">筛选</button>
+        <button type="button" id="reset-filters">重置筛选</button>
+        <span id="scope" role="status"></span>
+      </div>
+      <div class="toolbar" id="more" hidden>
       <label>开始日期
         <input id="from-date" type="date">
       </label>
       <label>结束日期
         <input id="to-date" type="date">
-      </label>
-      <label>项目
-        <select id="project-filter"><option value="">全部项目</option></select>
       </label>
       <label>状态
         <select id="status-filter">
@@ -501,13 +577,13 @@
       <label>工作分类
         <select id="work-area-filter"><option value="">全部分类</option></select>
       </label>
-      <div class="actions">
-        <button type="button" id="reset-filters">重置筛选</button>
-        <button type="button" id="export-json">导出 JSON</button>
-        <button type="button" id="export-markdown" class="primary">导出 Markdown</button>
       </div>
+      <div class="chips" id="chips"></div>
+      <button type="button" id="restore" hidden>返回原筛选</button>
     </form>
+    <p class="empty" id="no-results" hidden>没有符合条件的会话，请移除筛选条件。</p>
 
+    <div id="overview" class="view">
     <div class="kpis" aria-live="polite">
       <article class="card">
         <div class="kpi-label">活跃时间</div>
@@ -536,34 +612,10 @@
       </article>
     </div>
 
-    <section id="section-families" aria-labelledby="families-title">
-      <h2 id="families-title">任务族、角色与完成证据</h2>
-      <p class="section-intro">任务族按根 session_id 归并。Token 是日志原始累计最大值；缓存输入不等于免费或普通输入，不用于推导账单或配额。时间中的 active/tool/wait/reviewer 值除明确标为 measured 外均为 proxy。</p>
-      <div class="work-area-grid" id="role-grid"></div>
-      <div class="workflow-list card" id="task-family-list"></div>
-    </section>
-
-    <section id="section-comparison" aria-labelledby="comparison-title">
-      <h2 id="comparison-title">时段对比</h2>
-      <p class="section-intro" id="comparison-note">将当前筛选日期范围等分为前后两个时段，比较使用强度与完成信号；样本稀疏时只作描述。</p>
-      <div class="comparison-grid" id="comparison-grid"></div>
-    </section>
-
-    <section id="section-work" aria-labelledby="work-title">
-      <h2 id="work-title">你的工作内容</h2>
-      <p class="section-intro">根据提示词语义、工具活动和项目分布归纳工作领域；分类是启发式结果，不是人工标签。</p>
-      <div class="work-area-grid" id="work-area-grid"></div>
-    </section>
-
-    <section class="card" id="section-drilldown" aria-labelledby="drilldown-title">
-      <h2 id="drilldown-title">会话明细</h2>
-      <p class="section-intro">显示当前筛选范围内的会话摘要；点击上方工作分类卡片可快速聚焦。</p>
-      <div class="drilldown-list" id="drilldown-list"></div>
-    </section>
-
+    <div class="overview-grid">
     <section class="card" id="section-usage" aria-labelledby="activity-title">
       <div class="section-heading">
-        <h2 id="activity-title">如何使用 DSH</h2>
+        <h2 id="activity-title">每日趋势</h2>
         <label>指标
           <select id="trend-measure">
             <option value="active_minutes">活跃时间</option>
@@ -574,7 +626,11 @@
       </div>
       <div class="chart-frame" id="trend-chart"></div>
     </section>
-
+      <section class="card" id="attention">
+        <h2>值得回看</h2>
+        <div id="signals"></div>
+      </section>
+    </div>
     <div class="two-column">
       <section aria-labelledby="projects-title">
         <h2 id="projects-title">项目领域</h2>
@@ -587,7 +643,59 @@
       </section>
     </div>
 
-    <div class="usage-grid">
+    <section id="section-comparison" aria-labelledby="comparison-title">
+      <h2 id="comparison-title">时段对比</h2>
+      <p class="section-intro" id="comparison-note">将当前筛选日期范围等分为前后两个时段，比较使用强度与完成信号；样本稀疏时只作描述。</p>
+      <div class="comparison-grid" id="comparison-grid"></div>
+    </section>
+    <section id="section-work" aria-labelledby="work-title">
+      <h2 id="work-title">你的工作内容</h2>
+      <p class="section-intro">根据提示词语义、工具活动和项目分布归纳工作领域；分类是启发式结果，不是人工标签。</p>
+      <div class="work-area-grid" id="work-area-grid"></div>
+    </section>
+    </div>
+
+    <div id="sessions" class="view" hidden>
+    <section class="card" id="section-drilldown" aria-labelledby="drilldown-title">
+      <div class="list-tools">
+        <h2 id="drilldown-title" tabindex="-1">会话明细</h2>
+        <input type="search" id="search" placeholder="查找会话标题" aria-label="查找会话标题">
+        <select id="sort" aria-label="会话排序">
+          <option value="recent">最近优先</option>
+          <option value="fail">失败次数最多</option>
+          <option value="time">活跃时间最长</option>
+        </select>
+      </div>
+      <div id="pager" class="pager"></div>
+      <div class="drilldown-list" id="drilldown-list"></div>
+      <div id="pager-end" class="pager"></div>
+    </section>
+    <section id="section-families" aria-labelledby="families-title">
+      <h2 id="families-title">任务族、角色与完成证据</h2>
+      <p class="section-intro">按根会话归组。下方列出匹配的成员数，完成证据和用量按整个任务族统计。</p>
+      <div class="work-area-grid" id="role-grid"></div>
+      <div class="pager" id="family-pages"></div>
+      <div class="workflow-list card" id="task-family-list"></div>
+    </section>
+    <section class="card" aria-labelledby="workflows-title">
+      <h2 id="workflows-title">代表性工作流</h2>
+      <div class="workflow-list" id="workflow-list"></div>
+    </section>
+
+    </div>
+
+    <div id="tools" class="view" hidden>
+      <section class="card">
+        <h2>工具行为与调用结果</h2>
+        <p class="section-intro">按工具名称归类。名称只能提供线索，无法确认插件来源或实际副作用。选择数字查看相关会话。</p>
+        <div id="activity-table"></div>
+      </section>
+    <section class="card" id="section-friction" aria-labelledby="friction-title">
+      <h2 id="friction-title">摩擦信号</h2>
+      <div class="bars" id="friction-bars"></div>
+      <p class="meta friction-note">这些信号用于定位值得调查的环节，并不自动代表质量问题。</p>
+    </section>
+      <div class="usage-grid">
       <section aria-labelledby="session-types-title">
         <h2 id="session-types-title">会话类型</h2>
         <div class="bars" id="session-type-bars"></div>
@@ -596,6 +704,13 @@
         <h2 id="tools-title">常用工具</h2>
         <div class="bars" id="tool-bars"></div>
       </section>
+      <section aria-labelledby="hours-title">
+        <h2 id="hours-title">本地活跃时段</h2>
+        <div class="bars" id="hour-bars"></div>
+      </section>
+      </div>
+      <h2 class="scope-heading">全报告统计</h2>
+      <div class="usage-grid">
       <section aria-labelledby="skill-usage-title">
         <h2 id="skill-usage-title">Skill 使用</h2>
         <div class="bars" id="skill-bars"></div>
@@ -608,46 +723,47 @@
         <h2 id="files-title">常见文件类型</h2>
         <div class="bars" id="file-type-bars"></div>
       </section>
-      <section aria-labelledby="hours-title">
-        <h2 id="hours-title">本地活跃时段</h2>
-        <div class="bars" id="hour-bars"></div>
-      </section>
+      </div>
     </div>
 
+    <div id="insights" class="view" hidden>
+      <h2 class="scope-heading">全报告建议与模型样本 · 不随筛选变化</h2>
+    <section id="section-glance" aria-labelledby="glance-title">
+      <h2 id="glance-title">一眼看懂</h2>
+      <div class="glance-grid" id="glance-grid"></div>
+    </section>
+    <section id="section-semantic" aria-labelledby="semantic-title">
+      <h2 id="semantic-title">语义分析范围</h2>
+      <p class="section-intro" id="semantic-status">当前报告未请求语义增强；以下统计仍覆盖完整日志范围。</p>
+      <div class="work-area-grid" id="semantic-workflow-grid"></div>
+    </section>
     <section id="section-wins" aria-labelledby="wins-title">
       <h2 id="wins-title">可验证亮点</h2>
       <p class="section-intro">区分 log_completed、verified_completed 与 accepted；缺少证据时保持 unknown，不从正面措辞推断接受。</p>
       <div class="insight-grid" id="wins-grid"></div>
     </section>
-
-    <section class="card" id="section-friction" aria-labelledby="friction-title">
-      <h2 id="friction-title">摩擦信号</h2>
-      <div class="bars" id="friction-bars"></div>
-      <p class="meta friction-note">这些信号用于定位值得调查的环节，并不自动代表质量问题。</p>
-    </section>
-
     <section id="section-recommendations" aria-labelledby="recommendations-title">
       <h2 id="recommendations-title">建议尝试的 DSH 工作方式</h2>
       <p class="section-intro">每条建议都绑定测量证据，并提供可直接复制的提示词。状态只保存在当前浏览器，不自动修改配置、权限、AGENTS.md 或 Skill。</p>
       <div class="recommendation-grid" id="recommendation-grid"></div>
     </section>
-
-    <section class="card" aria-labelledby="workflows-title">
-      <h2 id="workflows-title">代表性工作流</h2>
-      <div class="workflow-list" id="workflow-list"></div>
-    </section>
-
     <section id="section-horizon" aria-labelledby="horizon-title">
       <h2 id="horizon-title">值得推进的新工作流</h2>
       <p class="section-intro">这些方向来自当前使用模式与摩擦信号的组合推断，用于规划下一阶段，而不是预测结果。</p>
       <div class="insight-grid" id="horizon-grid"></div>
     </section>
-
     <section class="card" aria-labelledby="evidence-title" id="evidence-section">
       <h2 id="evidence-title">脱敏证据</h2>
       <div id="evidence-list"></div>
     </section>
 
+    </div>
+    <details class="about">
+      <summary>报告说明与隐私</summary>
+      <p class="meta" id="coverage-line"></p>
+      <p id="privacy-note"></p>
+      <p>活跃时间是估算值。Token 按轮次和步骤去重，实际费用以服务商账单为准。</p>
+    </details>
     <section class="card" aria-labelledby="warnings-title" id="warnings-section">
       <h2 id="warnings-title">覆盖说明</h2>
       <ul class="warning-list" id="warning-list"></ul>
@@ -665,6 +781,29 @@
     const isEnglish = locale === "en";
     const isRussian = locale === "ru";
     const staticText = new Map([
+      ["活跃时间是估算值。Token 按轮次和步骤去重，实际费用以服务商账单为准。", ["Active time is estimated. Tokens are deduplicated by turn and step. See provider invoices for charges.", "Активное время приблизительно. Токены учитываются без повторов по ходам и шагам. Стоимость указана в счёте провайдера."]],
+      ["报告说明与隐私", ["About this report and privacy", "Об отчёте и конфиденциальности"]],
+      ["全报告建议与模型样本 · 不随筛选变化", ["Full report and model sample · not filtered", "Весь отчёт и выборка модели · без фильтрации"]],
+      ["全报告统计", ["Whole report", "Весь отчёт"]],
+      ["按工具名称归类。名称只能提供线索，无法确认插件来源或实际副作用。选择数字查看相关会话。", ["Names suggest behavior but cannot establish origin or effects. Select a count to inspect sessions.", "Имя указывает на возможное поведение, но не подтверждает источник или последствия. Выберите число для просмотра сессий."]],
+      ["工具行为与调用结果", ["Tool activity and outcomes", "Действия и результаты"]],
+      ["按根会话归组。下方列出匹配的成员数，完成证据和用量按整个任务族统计。", ["Grouped by root session. Counts show matches. Completion and usage refer to the whole family.", "Группировка по корневой сессии. Показано число совпадений. Завершение и расход относятся ко всему семейству."]],
+      ["活跃时间最长", ["Longest active time", "Дольше всего"]],
+      ["失败次数最多", ["Most failures", "Больше сбоев"]],
+      ["最近优先", ["Most recent", "Сначала новые"]],
+      ["会话排序", ["Sort sessions", "Сортировка сессий"]],
+      ["查找会话标题", ["Search session titles", "Поиск по заголовку"]],
+      ["值得回看", ["Worth reviewing", "Требуют внимания"]],
+      ["每日趋势", ["Daily trend", "По дням"]],
+      ["没有符合条件的会话，请移除筛选条件。", ["No matching sessions. Remove a filter to continue.", "Нет подходящих сессий. Снимите фильтр."]],
+      ["返回原筛选", ["Restore filters", "Вернуть фильтры"]],
+      ["筛选", ["Filters", "Фильтры"]],
+      ["建议与证据", ["Insights & evidence", "Советы и факты"]],
+      ["工具与权限", ["Tools & permissions", "Инструменты и права"]],
+      ["会话", ["Sessions", "Сессии"]],
+      ["总览", ["Overview", "Обзор"]],
+      ["导出 Markdown 摘要", ["Export Markdown summary", "Сводка Markdown"]],
+      ["导出 JSON 明细", ["Export JSON details", "Экспорт данных JSON"]],
       ["DSH 会话洞察", ["DSH Session Insights", "DSH Session Insights"]],
       ["任务族、角色与 rollout 使用概览", ["Task families, roles, and rollout usage", "Семейства задач, роли и использование rollout"]],
       ["本文件完全在本地运行，不发起网络请求。", ["This self-contained file runs locally and makes no network requests.", "Этот автономный файл работает локально и не делает сетевых запросов."]],
@@ -864,7 +1003,9 @@
       const role = byId("role-filter").value;
       const platform = byId("platform-filter").value;
       const workArea = byId("work-area-filter").value;
+      const query = byId("search").value.trim().toLocaleLowerCase();
       return sessions.filter((row) =>
+        matchesDrill(row) && (!query || (row.title || "").toLocaleLowerCase().includes(query)) &&
         (!from || row.date >= from) &&
         (!to || row.date <= to) &&
         (!project || projectKey(row) === project) &&
@@ -881,12 +1022,12 @@
         ...(report.semantic_workflows || []).flatMap((item) => item.supporting_task_family_ids || []),
         ...(report.recommendations || []).flatMap((item) => item.supporting_task_family_ids || [])
       ]);
-      const families = taskFamilies
+      families = taskFamilies
         .filter((family) => selected.has(family.task_family_id))
         .sort((a, b) => Number(semanticSupport.has(b.task_family_id)) - Number(semanticSupport.has(a.task_family_id)));
       const roleContainer = byId("role-grid");
       roleContainer.replaceChildren();
-      for (const role of report.role_metrics || []) {
+      for (const role of distribution(rows, "role")) {
         const card = document.createElement("article");
         card.className = "work-area-card";
         const title = document.createElement("h3");
@@ -901,7 +1042,7 @@
         card.append(title, facts);
         roleContainer.append(card);
       }
-      for (const platform of report.platform_metrics || []) {
+      for (const platform of distribution(rows, "platform")) {
         const card = document.createElement("article");
         card.className = "work-area-card";
         const title = document.createElement("h3");
@@ -918,12 +1059,10 @@
       }
       const list = byId("task-family-list");
       list.replaceChildren();
-      if (!families.length) return appendEmpty(list, ui("当前筛选范围内没有任务族。", "No task families match the current filters.", "В текущих фильтрах нет семейств задач."));
-      // 语义支持的任务族必须全部展示（钻取锚点依赖）；其余任务族补充到 12 个基准。
-      // 支持族数量受语义采样上限（24）约束，因此列表总体有界。
-      const supportedFamilies = families.filter((family) => semanticSupport.has(family.task_family_id));
-      const otherFamilies = families.filter((family) => !semanticSupport.has(family.task_family_id));
-      const shownFamilies = supportedFamilies.concat(otherFamilies.slice(0, Math.max(0, 12 - supportedFamilies.length)));
+      const start = paginate("families",families.length,12,["family-pages"],renderTaskFamilies);
+      if (!families.length) return appendEmpty(list);
+      const matches = groupRows(rows,r=>r.task_family_id);
+      const shownFamilies = families.slice(start,start+12);
       for (const family of shownFamilies) {
         const item = document.createElement("article");
         item.className = "workflow";
@@ -944,6 +1083,7 @@
           : isRussian
             ? `Лог завершён: ${completionLabels[family.completion?.log_completed] || "Неизвестно"}; проверено: ${completionLabels[family.completion?.verified_completed] || "Неизвестно"}; принято пользователем: ${completionLabels[family.completion?.accepted] || "Неизвестно"}. Структурных сбоев — ${family.structured_failures || 0}, текстовых сигналов — ${family.text_error_signals || 0}, диагностических ненулевых кодов — ${family.diagnostic_nonzero || 0}.`
             : `日志完成：${completionLabels[family.completion?.log_completed] || "未知"}；验证完成：${completionLabels[family.completion?.verified_completed] || "未知"}；用户接受：${completionLabels[family.completion?.accepted] || "未知"}。结构化失败 ${family.structured_failures || 0}，文本信号 ${family.text_error_signals || 0}，诊断性非零 ${family.diagnostic_nonzero || 0}。`;
+        meta.prepend(ui("匹配 ", "Matched ", "Совпало ") + matches.get(family.task_family_id).length + "/" + family.rollout_count + " · ");
         item.append(title, meta, evidence);
         list.append(item);
       }
@@ -961,6 +1101,8 @@
     }
 
     function resetFilters() {
+      drill = null;
+      byId("search").value = "";
       const dates = sessions.map((row) => row.date).sort();
       byId("from-date").value = dates[0] || "";
       byId("to-date").value = dates[dates.length - 1] || "";
@@ -973,10 +1115,18 @@
     }
 
     function revealTaskFamily(event, familyId) {
-      if (byId(`family-${familyId}`)) return;
       event.preventDefault();
-      resetFilters();
-      requestAnimationFrame(() => byId(`family-${familyId}`)?.scrollIntoView({ block: "center" }));
+      if (!families.some(f=>f.task_family_id===familyId)) {
+        if (!confirm(ui("该任务在筛选范围外。临时查看全报告？","Outside the current selection. Show the full report temporarily?","Вне выборки. Временно показать весь отчёт?"))) return;
+        saved = { values: filterIds.map(id=>byId(id).value), drill, pages:{...pages} };
+        byId("restore").hidden = false;
+        resetFilters();
+      }
+      const index = families.findIndex(f=>f.task_family_id===familyId);
+      if (index < 0) return;
+      pages.families = Math.floor(index/12);
+      renderTaskFamilies(currentRows);
+      go("family-"+familyId);
     }
 
     function appendFamilyDrilldown(parent, familyIds, familyById) {
@@ -1080,10 +1230,13 @@
       }
     }
 
-    function renderWorkAreas() {
+    function renderWorkAreas(rows) {
       const container = byId("work-area-grid");
       container.replaceChildren();
-      const areas = report.work_areas || [];
+      const areas = Array.from(groupRows(rows,r=>r.work_area), ([area,members]) => ({
+        area, sessions: members.length, turns:sum(members,"turns"), tool_calls:sum(members,"tool_calls"),
+        active_hours:sum(members,"active_minutes")/60, examples:members.slice(0,3).map(r=>r.title)
+      }));
       if (!areas.length) return appendEmpty(container);
       for (const area of areas) {
         const card = document.createElement("article");
@@ -1120,7 +1273,7 @@
         drill.addEventListener("click", () => {
           byId("work-area-filter").value = area.area;
           applyFilters();
-          byId("section-drilldown").scrollIntoView({ behavior: "smooth", block: "start" });
+          go("sessions");
         });
         card.append(drill);
         container.append(card);
@@ -1133,12 +1286,24 @@
       return `${sign}${formatter(delta)}`;
     }
 
+    function groupRows(rows, keyOf) {
+      const groups = new Map();
+      for (const row of rows) {
+        const key = keyOf(row);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(row);
+      }
+      return groups;
+    }
+
     function renderComparison(rows) {
       const container = byId("comparison-grid");
+      setText("comparison-note","");
       container.replaceChildren();
       const from = byId("from-date").value;
       const to = byId("to-date").value;
       if (!from || !to || from > to) return appendEmpty(container, ui("请选择有效的开始和结束日期。", "Choose a valid start and end date.", "Выберите корректные даты начала и окончания."));
+      if (!rows.length) return appendEmpty(container);
       const start = new Date(`${from}T00:00:00Z`);
       const end = new Date(`${to}T00:00:00Z`);
       const dayMs = 86400000;
@@ -1151,10 +1316,11 @@
       const a = summarize(first);
       const b = summarize(second);
       const completion = (stats) => stats.sessions ? stats.completed / stats.sessions : 0;
+      const secondDays = totalDays - firstDays;
       const metrics = [
-        { label: ui("会话数", "Sessions", "Сессии"), prior: a.sessions, current: b.sessions, format: (value) => integer.format(value) },
-        { label: ui("活跃小时", "Active hours", "Активные часы"), prior: a.activeMinutes / 60, current: b.activeMinutes / 60, format: (value) => number.format(value) },
-        { label: ui("工具调用", "Tool calls", "Вызовы инструментов"), prior: a.toolCalls, current: b.toolCalls, format: (value) => integer.format(value) },
+        { label: ui("日均会话", "Sessions per day", "Сессий в день"), prior: a.sessions / firstDays, current: b.sessions / secondDays, format: value => number.format(value) },
+        { label: ui("日均活跃小时", "Active hours per day", "Часов активности в день"), prior: a.activeMinutes / (60 * firstDays), current: b.activeMinutes / (60 * secondDays), format: value => number.format(value) },
+        { label: ui("日均工具调用", "Tool calls per day", "Вызовов в день"), prior: a.toolCalls / firstDays, current: b.toolCalls / secondDays, format: value => number.format(value) },
         { label: ui("完成信号比例", "Completion-signal rate", "Доля сигналов завершения"), prior: completion(a), current: completion(b), format: (value) => `${number.format(value * 100)}%`, deltaFormat: (value) => isEnglish ? `${number.format(value * 100)} percentage points` : isRussian ? `${number.format(value * 100)} п.п.` : `${number.format(value * 100)} 个百分点` }
       ];
       const sparse = [];
@@ -1195,41 +1361,197 @@
       }
     }
 
-    function renderDrilldown(rows) {
-      const container = byId("drilldown-list");
-      container.replaceChildren();
-      const ordered = [...rows].sort((a, b) => b.date.localeCompare(a.date) || b.complexity_score - a.complexity_score);
-      if (!ordered.length) return appendEmpty(container, ui("没有符合当前筛选条件的会话。", "No sessions match the current filters.", "Текущим фильтрам не соответствуют сессии."));
-      for (const row of ordered.slice(0, 30)) {
-        const item = document.createElement("article");
-        item.className = "drilldown-item";
-        const body = document.createElement("div");
-        const title = document.createElement("div");
-        title.className = "drilldown-title";
-        title.textContent = row.title || row.project;
-        const meta = document.createElement("div");
-        meta.className = "drilldown-meta";
-        meta.textContent = `${areaLabels[row.work_area] || row.work_area} · ${row.project} · ${row.date}`;
-        body.append(title, meta);
-        const facts = document.createElement("div");
-        facts.className = "drilldown-meta";
-        facts.textContent = isEnglish
-          ? `${statusLabels[row.status] || row.status} · ${unit(row.turns, "turn")} · ${unit(number.format(row.active_minutes), "minute")} · ${unit(row.tool_calls, "tool call")}`
-          : isRussian
-            ? `${statusLabels[row.status] || row.status} · ${ruCount(row.turns, "ход", "хода", "ходов")} · ${number.format(row.active_minutes)} мин · ${ruCount(row.tool_calls, "вызов инструмента", "вызова инструментов", "вызовов инструментов")}`
-            : `${statusLabels[row.status] || row.status} · ${row.turns} 轮 · ${number.format(row.active_minutes)} 分钟 · ${row.tool_calls} 次工具调用`;
-        item.append(body, facts);
-        container.append(item);
+    const groupLabels = {
+      shell: "Shell", mcp: ui("疑似 MCP", "Likely MCP", "Вероятно MCP"),
+      network: ui("网络请求", "Network", "Сеть"), file: ui("文件操作", "Files", "Файлы"),
+      other: ui("其他或未知", "Other or unknown", "Другое или неизвестно")
+    };
+    const outcomeLabels = {
+      calls: ui("调用", "Calls", "Вызовы"), failures: ui("执行失败", "Failures", "Сбои"),
+      blocked: ui("审批未放行", "Not granted", "Не разрешено"),
+      cancelled: ui("调用者取消", "Cancelled", "Отменено"),
+      unknown: ui("恢复记录", "Recovery records", "Восстановление")
+    };
+    const signals = [
+      ["tool_failures", ui("工具调用失败", "Tool failures", "Ошибки инструментов")],
+      ["permission_blocks", ui("权限阻塞", "Permission blocks", "Ограничения прав")],
+      ["unchanged_retries", ui("原样重试", "Unchanged retries", "Повторы без изменений")],
+      ["partial", ui("未完成的会话", "Incomplete sessions", "Незавершённые сессии")]
+    ];
+    const pages = { sessions: 0, families: 0 };
+    let drill = null, currentRows = [], families = [], saved = null;
+    const filterIds = ["project-filter","status-filter","platform-filter","role-filter","work-area-filter","from-date","to-date","search"];
+    const el = (tag, text, className = "") => {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      node.className = className;
+      return node;
+    };
+    function action(text, fn) {
+      const button = el("button", text);
+      button.type = "button";
+      button.addEventListener("click", fn);
+      return button;
+    }
+    function navigate(id, focus = false) {
+      const target = byId(id);
+      const view = target?.closest(".view") || byId("overview");
+      for (const pane of document.querySelectorAll(".view")) pane.hidden = pane !== view;
+      for (const link of document.querySelectorAll(".toc a")) {
+        const active = link.hash === "#" + view.id;
+        link.classList.toggle("active", active);
+        if (active) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
       }
-      if (ordered.length > 30) {
-        const note = document.createElement("p");
-        note.className = "meta";
-        note.textContent = ui(
-          `为保持可读性，仅显示前 30 个会话；导出包含全部 ${ordered.length} 个。`,
-          `Only the first 30 sessions are shown for readability; exports include all ${ordered.length}.`,
-          `Для читаемости показаны только первые 30 сессий; экспорт содержит все сессии: ${ordered.length}.`,
-        );
-        container.append(note);
+      if (view.id === "overview") renderTrend(currentRows);
+      if (focus) {
+        const node = target?.closest(".view") && target !== view ? target : view;
+        node.tabIndex = -1;
+        node.focus({preventScroll:true});
+        if (node === view) window.scrollTo(0, 0);
+        else node.scrollIntoView({block:"center"});
+      }
+    }
+    function go(id) {
+      if (location.hash === "#" + id) navigate(id, true);
+      else location.hash = id;
+    }
+    function matchesDrill(row) {
+      if (!drill) return true;
+      if (drill.group) return row.tool_activity?.[drill.group]?.[drill.key] > 0;
+      return drill.key === "partial" ? row.status === "partial" : row[drill.key] > 0;
+    }
+    function inspect(key, label, group) {
+      drill = { key, label, group };
+      applyFilters();
+      go("sessions");
+    }
+    function showScope(rows) {
+      byId("no-results").hidden = rows.length > 0;
+      setText("scope", [byId("project-filter").selectedOptions[0]?.textContent,
+        integer.format(rows.length) + " / " + integer.format(sessions.length) + ui(" 个会话"," sessions"," сессий")].join(" · "));
+      const chips = byId("chips");
+      chips.replaceChildren();
+      const chip = (title,clear) => {
+        const button = action(title + " ×", () => { clear(); applyFilters(); byId("toggle").focus(); });
+        button.setAttribute("aria-label", ui("移除 ","Remove ","Снять ") + title);
+        chips.append(button);
+      };
+      for (const key of filterIds.slice(1)) {
+        const field = byId(key);
+        const initial = key === "from-date" ? field.min : key === "to-date" ? field.max : "";
+        if (field.value !== initial) chip(field.selectedOptions?.[0]?.textContent || field.value, () => { field.value = initial; });
+      }
+      if (drill) chip(drill.label, () => { drill = null; });
+      setText("toggle", ui("筛选","Filters","Фильтры") + (chips.children.length ? " (" + chips.children.length + ")" : ""));
+    }
+    function renderSignals(rows) {
+      const panel = byId("signals");
+      panel.replaceChildren();
+      for (const [key, label] of signals) {
+        const count = key === "partial" ? rows.filter(r => r.status === key).length : sum(rows, key);
+        const button = action(label, () => inspect(key, label));
+        button.disabled = !count;
+        button.append(el("strong", integer.format(count)));
+        panel.append(button);
+      }
+    }
+    function renderActivity(rows) {
+      const box = byId("activity-table");
+      box.replaceChildren();
+      if (!rows.length) return appendEmpty(box);
+      if (rows.some(r => !r.tool_activity))
+        return appendEmpty(box, ui("旧报告没有按会话记录工具分类。","This report predates per-session tool groups.","В этом отчёте нет групп по сессиям."));
+      const table = el("table","");
+      const head = table.createTHead().insertRow();
+      for (const label of [ui("行为线索","Behavior hint","Признак"), ...Object.values(outcomeLabels)])
+        head.append(el("th",label));
+      const body = table.createTBody();
+      for (const [group,label] of Object.entries(groupLabels)) {
+        const counts = rows.map(r => r.tool_activity[group]).filter(Boolean);
+        if (!counts.length) continue;
+        const line = body.insertRow();
+        line.append(el("th",label));
+        for (const [key,name] of Object.entries(outcomeLabels)) {
+          const count = sum(counts,key), cell = line.insertCell();
+          cell.dataset.label = name;
+          if (!count) { cell.textContent = "0"; continue; }
+          const title = label + " · " + name;
+          const button = action(integer.format(count), () => inspect(key,title,group));
+          button.setAttribute("aria-label", title + " " + count);
+          cell.append(button);
+        }
+      }
+      if (body.rows.length) box.append(table);
+      else appendEmpty(box);
+    }
+    function distribution(rows, key) {
+      const total = tokenSum(rows, "total_tokens");
+      return Array.from(groupRows(rows,r=>r[key]), ([name, members]) => ({
+        [key]: name, rollouts: members.length,
+        task_families: new Set(members.map(r=>r.task_family_id)).size,
+        total_token_share: total ? tokenSum(members, "total_tokens") / total : null
+      }));
+    }
+    function paginate(key, length, size, ids, render) {
+      const page = pages[key], last = Math.max(0, Math.ceil(length/size)-1);
+      for (const id of ids) {
+        const box = byId(id);
+        box.replaceChildren();
+        if (!length) continue;
+        box.append(el("span", (page*size+1) + "–" + Math.min(length,(page+1)*size) + " / " + length));
+        if (!last) continue;
+        for (const [text,index] of [
+          [ui("首页","First","В начало"),0], [ui("上一页","Prev","Назад"),page-1],
+          [ui("下一页","Next","Далее"),page+1], [ui("末页","Last","В конец"),last]
+        ]) {
+          const b = action(text, () => {
+            pages[key] = index;
+            render(currentRows);
+            const heading = byId(key === "sessions" ? "drilldown-title" : "families-title");
+            heading.tabIndex = -1;
+            heading.focus({preventScroll:true});
+            heading.scrollIntoView({block:"start"});
+          });
+          b.disabled = index < 0 || index > last || index === page;
+          box.append(b);
+        }
+      }
+      return page * size;
+    }
+    function selectedExcerpts(rows) {
+      const selected = new Set(rows.map(r=>r.rollout_id));
+      const families = new Set(rows.map(r=>r.task_family_id));
+      return excerpts.filter(e => e.rollout_id ? selected.has(e.rollout_id) :
+        rows.length === sessions.length || (!drill && !byId("search").value && families.has(e.task_family_id) &&
+          filterIds.slice(0,5).every((id,i)=> !byId(id).value || byId(id).value ===
+            [projectKey(e),e.status,e.platform,e.role,e.work_area][i]) &&
+          (!byId("from-date").value || e.date >= byId("from-date").value) &&
+          (!byId("to-date").value || e.date <= byId("to-date").value)));
+    }
+    function renderDrilldown(rows) {
+      const list = byId("drilldown-list");
+      list.replaceChildren();
+      const sort = byId("sort").value;
+      const score = r => sort === "fail" ? r.tool_failures : sort === "time" ? r.active_minutes : 0;
+      const ordered = [...rows].sort((a,b) => score(b)-score(a) || b.date.localeCompare(a.date) || b.complexity_score-a.complexity_score);
+      const start = paginate("sessions", rows.length, 30, ["pager","pager-end"], renderDrilldown);
+      if (!rows.length) return appendEmpty(list);
+      for (const row of ordered.slice(start,start+30)) {
+        const item = el("details","", "drilldown-item");
+        const title = el("summary","");
+        title.append(el("strong", row.title || row.project), el("p",
+          [row.project,row.date,statusLabels[row.status] || row.status,number.format(row.active_minutes)+ui(" 分钟"," min"," мин"),
+           ui("失败 ","Failures ","Сбои ") + row.tool_failures].join("   ·   "), row.tool_failures ? "issue" : "meta"));
+        item.append(title,el("p", [areaLabels[row.work_area] || row.work_area,ui(row.turns+" 轮",unit(row.turns,"turn"),ruCount(row.turns,"ход","хода","ходов")),
+          ui(row.tool_calls+" 次工具调用",unit(row.tool_calls,"tool call"),ruCount(row.tool_calls,"вызов","вызова","вызовов")), integer.format(row.tokens?.total_tokens || 0)+" Token"].join(" · "), "meta"));
+        for (const [group, counts] of Object.entries(row.tool_activity || {})) {
+          item.append(el("p", [groupLabels[group], ...Object.keys(outcomeLabels).filter(k=>counts[k]).map(k=>outcomeLabels[k]+" "+counts[k])].join(" · ")));
+        }
+        const quotes = excerpts.filter(e=>e.rollout_id && e.rollout_id===row.rollout_id);
+        for (const quote of quotes) item.append(el("p",quote.text,"excerpt"));
+        if (!quotes.length) item.append(el("p",ui("本会话未保留文本片段。","No retained text for this session.","Текст сессии не сохранён."),"meta"));
+        list.append(item);
       }
     }
 
@@ -1351,8 +1673,20 @@
       }
     }
 
-    function renderUsageProfile() {
-      const profile = report.usage_profile || {};
+    function renderUsageProfile(rows) {
+      const profile = {...report.usage_profile};
+      profile.session_types = Array.from(groupRows(rows,r=>r.session_type), ([type,ss])=>({type,count:ss.length}));
+      profile.hours_local = Array.from(groupRows(rows,r=>r.start_hour_local), ([hour,ss])=>({hour,count:ss.length}));
+      const all = rows.length === sessions.length;
+      const complete = rows.every(r=>r.tool_frequencies && !r.tool_frequencies_omitted);
+      if (!all && complete) {
+        const counts = new Map();
+        for (const row of rows) for (const [tool,n] of row.tool_frequencies)
+          counts.set(tool,(counts.get(tool)||0)+n);
+        profile.top_tools = Array.from(counts,([tool,count])=>({tool,count})).sort((a,b)=>b.count-a.count);
+      }
+      setText("tools-title",ui("常用工具","Top tools","Частые инструменты") +
+        (!all && !complete ? ui(" · 全报告"," · Whole report"," · Весь отчёт") : ""));
       const sessionTypes = (profile.session_types || []).map((item) => ({ label: typeLabels[item.type] || item.type, count: item.count, display: ui(`${item.count} 个会话`, unit(item.count, "session"), ruCount(item.count, "сессия", "сессии", "сессий")) }));
       renderBars("session-type-bars", sessionTypes, "count");
       const tools = (profile.top_tools || []).slice(0, 8).map((item) => ({ label: item.tool, count: item.count, display: integer.format(item.count) }));
@@ -1374,7 +1708,7 @@
         for (let hour = start; hour <= end; hour += 1) count += hourCounts.get(hour) || 0;
         return { label, count, display: ui(`${count} 个会话`, unit(count, "session"), ruCount(count, "сессия", "сессии", "сессий")) };
       });
-      renderBars("hour-bars", hours, "count");
+      renderBars("hour-bars", rows.length ? hours : [], "count");
     }
 
     function renderKpis(rows) {
@@ -1458,9 +1792,9 @@
         date,
         value: measure === "active_minutes" ? values[measure] / 60 : values[measure],
       }));
-      const width = 960;
-      const height = 270;
-      const right = 24;
+      const width = Math.max(300, container.clientWidth || 740);
+      const height = width < 500 ? 200 : 235;
+      const right = 26;
       const top = 18;
       const maxValue = Math.max(1, ...points.map((point) => point.value));
       // The top tick carries the unit, so fit the axis margin to the widest y-axis label.
@@ -1502,13 +1836,12 @@
       });
 
       // Show every date label for day-level series; otherwise sample evenly but always keep the first and last.
-      const maxTicks = 12;
+      const maxTicks = Math.max(2, Math.floor(plotWidth/62));
       const tickIndexes = new Set();
       if (points.length <= maxTicks) {
         for (let index = 0; index < points.length; index += 1) tickIndexes.add(index);
       } else {
-        const step = Math.ceil(points.length / maxTicks);
-        for (let index = 0; index < points.length; index += step) tickIndexes.add(index);
+        for (let index = 0; index < maxTicks; index++) tickIndexes.add(Math.round(index*(points.length-1)/(maxTicks-1)));
         tickIndexes.add(points.length - 1);
       }
       for (const index of [...tickIndexes].sort((a, b) => a - b)) {
@@ -1533,7 +1866,11 @@
       for (const item of items) {
         const row = document.createElement("div");
         row.className = "bar-row";
-        const label = document.createElement("span");
+        const label = item.projectKey ? action(item.label, () => {
+          byId("project-filter").value = item.projectKey;
+          applyFilters();
+          byId("project-filter").focus();
+        }) : document.createElement("span");
         label.className = "bar-label";
         label.textContent = item.label;
         const track = document.createElement("span");
@@ -1554,7 +1891,7 @@
       const map = new Map();
       for (const row of rows) {
         const key = projectKey(row);
-        const current = map.get(key) || { label: row.project, sessions: 0, minutes: 0, tools: 0 };
+        const current = map.get(key) || { projectKey:key, label: row.project, sessions: 0, minutes: 0, tools: 0 };
         current.sessions += 1;
         current.minutes += Number(row.active_minutes) || 0;
         current.tools += Number(row.tool_calls) || 0;
@@ -1585,6 +1922,8 @@
         [ui(`${number.format(report.interaction_metrics?.median_assistant_latency_seconds || 0)} 秒`, `${number.format(report.interaction_metrics?.median_assistant_latency_seconds || 0)} seconds`, `${number.format(report.interaction_metrics?.median_assistant_latency_seconds || 0)} с`), ui("首次助手响应中位数", "Median first-assistant response", "Медиана первого ответа ассистента")],
         [integer.format(report.interaction_metrics?.max_concurrent || 0), ui("同时活跃会话峰值", "Peak concurrent sessions", "Пик одновременных сессий")]
       ];
+      if (rows.length !== sessions.length) items.splice(-2);
+      if (!rows.length) return appendEmpty(container);
       for (const [value, label] of items) {
         const item = document.createElement("div");
         item.className = "metric";
@@ -1666,29 +2005,15 @@
       }
     }
 
-    function renderEvidence() {
+    function renderEvidence(rows) {
       const container = byId("evidence-list");
       container.replaceChildren();
-      const from = byId("from-date").value;
-      const to = byId("to-date").value;
-      const project = byId("project-filter").value;
-      const status = byId("status-filter").value;
-      const role = byId("role-filter").value;
-      const platform = byId("platform-filter").value;
-      const workArea = byId("work-area-filter").value;
-      const visible = excerpts.filter((item) =>
-        (!from || item.date >= from) &&
-        (!to || item.date <= to) &&
-        (!project || projectKey(item) === project) &&
-        (!status || item.status === status) &&
-        (!role || item.role === role) &&
-        (!platform || item.platform === platform) &&
-        (!workArea || item.work_area === workArea)
-      );
+      const visible = selectedExcerpts(rows);
       byId("evidence-section").hidden = visible.length === 0;
       setText("evidence-title", report.scope.privacy_mode === "local_content"
         ? ui("本地内容证据", "Local-content evidence", "Свидетельства локального содержимого")
         : ui("脱敏证据", "Redacted evidence", "Обезличенные свидетельства"));
+      byId("evidence-title").append(ui(" · 当前筛选"," · Current selection"," · Текущая выборка"));
       for (const item of visible) {
         const details = document.createElement("details");
         const summary = document.createElement("summary");
@@ -1714,7 +2039,13 @@
     }
 
     function applyFilters() {
-      const rows = filteredSessions();
+      pages.sessions = pages.families = 0;
+      const rows = currentRows = filteredSessions();
+      showScope(rows);
+      renderSignals(rows);
+      renderActivity(rows);
+      renderWorkAreas(rows);
+      renderUsageProfile(rows);
       renderKpis(rows);
       renderTrend(rows);
       renderProjects(rows);
@@ -1724,8 +2055,7 @@
       renderTaskFamilies(rows);
       renderComparison(rows);
       renderDrilldown(rows);
-      renderEvidence();
-      localizeDocument();
+      renderEvidence(rows);
     }
 
     function download(filename, content, type) {
@@ -1742,6 +2072,7 @@
 
     function filteredExport() {
       const rows = filteredSessions();
+      const full = rows.length === sessions.length;
       const group = (key) => {
         const counts = new Map();
         for (const row of rows) counts.set(row[key] || "unknown", (counts.get(row[key] || "unknown") || 0) + 1);
@@ -1756,6 +2087,8 @@
         generated_at: report.generated_at,
         content_mode: report.scope.privacy_mode,
         filters: {
+          title: byId("search").value || null,
+          activity: drill,
           since: from || null,
           until: to || null,
           project: project || null,
@@ -1768,23 +2101,15 @@
         work_areas: group("work_area"),
         session_types: group("session_type"),
         representative_workflows: [...rows].sort((a, b) => b.complexity_score - a.complexity_score).slice(0, 5),
-        excerpts: excerpts.filter((item) =>
-          (!from || item.date >= from) &&
-          (!to || item.date <= to) &&
-          (!project || projectKey(item) === project) &&
-          (!byId("status-filter").value || item.status === byId("status-filter").value) &&
-          (!byId("role-filter").value || item.role === byId("role-filter").value) &&
-          (!byId("platform-filter").value || item.platform === byId("platform-filter").value) &&
-          (!workArea || item.work_area === workArea)
-        ),
+        excerpts: selectedExcerpts(rows),
         session_summaries: rows,
-        full_scope_recommendations: (report.recommendations || []).map((item) => ({
+        full_scope_recommendations: (full ? report.recommendations || [] : []).map((item) => ({
           ...item,
           tracking: recommendationTracking[item.id] || { status: "not_started", updated_at: null }
         })),
-        semantic_analysis: report.semantic_analysis || null,
-        semantic_workflows: report.semantic_workflows || [],
-        semantic_facets: report.semantic_facets || []
+        semantic_analysis: full ? report.semantic_analysis || null : null,
+        semantic_workflows: full ? report.semantic_workflows || [] : [],
+        semantic_facets: full ? report.semantic_facets || [] : []
       };
     }
 
@@ -1942,29 +2267,19 @@
       return lines.join("\n");
     }
 
-    function initTocSpy() {
-      const links = [...document.querySelectorAll(".toc a")];
-      const linkById = new Map(links.map((link) => [link.getAttribute("href").slice(1), link]));
-      // querySelectorAll returns document order, so walk sections top-to-bottom and
-      // keep the last linked section whose top is above the reading probe.
-      const linkedSections = [...document.querySelectorAll("main section[id]")].filter((section) => linkById.has(section.id));
-      if (!linkedSections.length) return;
-      let current = null;
-      const update = () => {
-        const probe = window.scrollY + 80;
-        let next = linkedSections[0].id;
-        for (const section of linkedSections) {
-          if (section.getBoundingClientRect().top + window.scrollY <= probe) next = section.id;
-          else break;
-        }
-        if (next !== current) {
-          current = next;
-          for (const [id, link] of linkById) link.classList.toggle("active", id === current);
-        }
-      };
-      window.addEventListener("scroll", update, { passive: true });
-      window.addEventListener("resize", update);
-      update();
+    function reportDate(value) {
+      const zone = report.scope.report_timezone;
+      if (!zone) return value.slice(0, 10);
+      const offset = /^UTC([+-])(\d{2}):(\d{2})$/.exec(zone);
+      if (offset) {
+        const minutes = (offset[1] === "-" ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3]));
+        return new Date(Date.parse(value) + minutes * 60000).toISOString().slice(0, 10);
+      }
+      try {
+        return new Intl.DateTimeFormat("sv-SE", {timeZone:zone, year:"numeric", month:"2-digit", day:"2-digit"}).format(new Date(value));
+      } catch {
+        return value.slice(0, 10);
+      }
     }
 
     function initialize() {
@@ -2014,10 +2329,10 @@
           : { local_content: "本地丰富内容 · 自动去密钥", redacted_sample: "脱敏抽样", metrics_only: "仅结构指标" };
       const privacyMode = privacyLabels[report.scope.privacy_mode] || report.scope.privacy_mode;
       setText("report-window", isEnglish
-        ? `${report.coverage.since.slice(0, 10)} to ${report.coverage.until.slice(0, 10)} · ${privacyMode}`
+        ? `${reportDate(report.coverage.since)} to ${reportDate(report.coverage.until)} · ${privacyMode}`
         : isRussian
-          ? `${report.coverage.since.slice(0, 10)} — ${report.coverage.until.slice(0, 10)} · ${privacyMode}`
-          : `${report.coverage.since.slice(0, 10)} 至 ${report.coverage.until.slice(0, 10)} · ${privacyMode}`);
+          ? `${reportDate(report.coverage.since)} — ${reportDate(report.coverage.until)} · ${privacyMode}`
+          : `${reportDate(report.coverage.since)} 至 ${reportDate(report.coverage.until)} · ${privacyMode}`);
       const deterministicCache = report.coverage?.deterministic_cache || {};
       const cacheSuffix = Number.isFinite(deterministicCache.hits)
         ? (isEnglish
@@ -2053,16 +2368,37 @@
       renderGlance();
       renderSemanticOverview();
       loadRecommendationTracking();
-      renderWorkAreas();
-      renderUsageProfile();
+      byId("section-semantic").hidden = !report.semantic_analysis;
       renderWins();
       renderRecommendations();
       renderHorizon();
       renderWarnings();
       applyFilters();
-      initTocSpy();
+      navigate(location.hash.slice(1), !!location.hash);
     }
 
+    localizeDocument();
+    window.addEventListener("hashchange",() => navigate(location.hash.slice(1),true));
+    window.addEventListener("resize",() => { if (!byId("overview").hidden) renderTrend(currentRows); });
+    byId("toggle").addEventListener("click", () => {
+      const more = byId("more");
+      more.hidden = !more.hidden;
+      byId("toggle").setAttribute("aria-expanded",String(!more.hidden));
+    });
+    byId("restore").addEventListener("click", () => {
+      filterIds.forEach((id,i)=>{ byId(id).value = saved.values[i]; });
+      drill = saved.drill;
+      applyFilters();
+      Object.assign(pages,saved.pages);
+      renderTaskFamilies(currentRows);
+      renderDrilldown(currentRows);
+      saved = null;
+      byId("restore").hidden = true;
+      go("insights");
+    });
+    byId("search").addEventListener("input",applyFilters);
+    byId("sort").addEventListener("change",() => { pages.sessions=0; renderDrilldown(currentRows); });
+    byId("filters").addEventListener("submit",event=>event.preventDefault());
     byId("filters").addEventListener("change", applyFilters);
     byId("trend-measure").addEventListener("change", () => renderTrend(filteredSessions()));
     byId("reset-filters").addEventListener("click", resetFilters);

@@ -47,7 +47,7 @@ test('F1: inherited PTC cancellation keeps the scoped call identity on the nativ
   const facts = cancelledFacts(built)
   assert.equal(facts.length, 1)
   assert.deepEqual(facts[0], {
-    tool: 'bash',
+    tool: 'bash', group: 'shell',
     outcome: 'cancelled',
     cancelled: 'ABORTED',
     record_identity: '["fixture-call-1:ptc:1",null,null]',

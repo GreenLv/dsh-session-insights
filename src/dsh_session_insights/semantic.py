@@ -184,7 +184,9 @@ def family_messages(
     if not messages:
         return [], False
 
-    required: list[int] = [0]
+    required = [i for i, m in enumerate(messages)
+                if m.get("tool_facts", {}).get("outcome") in {"failure", "blocked", "unknown", "cancelled"}][-3:]
+    required.append(0)
     corrections = [
         index for index, item in enumerate(messages)
         if item["role"] == "user" and engine.CORRECTION_RE.search(item["text"])
@@ -260,7 +262,13 @@ def family_messages(
                 "message_truncated": bool(item.get("message_truncated")),
             }
         if item.get("tool_facts"):
-            evidence_item["tool_facts"] = item["tool_facts"]
+            facts = item["tool_facts"]
+            group = facts.get("group") or engine.tool_group(facts.get("tool", "unknown"))
+            evidence_item["tool_facts"] = {
+                **facts, "group": group,
+                "origin_hint": "possible_mcp" if group == "mcp" else "unknown",
+                "possible_effect": {"shell": "process", "file": "file_change", "network": "network"}.get(group, "unknown"),
+            }
         evidence.append(evidence_item)
     truncated = len(chosen) < len(messages) or any(item.get("message_truncated") for item in evidence)
     return evidence, truncated
@@ -662,7 +670,7 @@ def command_prepare(args: argparse.Namespace) -> int:
                     "enum_values": {key: sorted(value) for key, value in FACET_ENUMS.items()},
                     "rules": [
                         t(config.locale, f"semantic.facet.rule.{index}")
-                        for index in (1, 2, 3)
+                        for index in (1, 2, 3, 4)
                     ],
                 },
                 "tasks": misses[offset : offset + args.batch_size],
@@ -843,7 +851,7 @@ def command_prepare_aggregate(args: argparse.Namespace) -> int:
                 },
                 "rules": [
                     t(locale, f"semantic.aggregate.rule.{index}")
-                    for index in (1, 2, 3)
+                    for index in (1, 2, 3, 4)
                 ],
             },
             "full_scope_summary": {

@@ -29,7 +29,7 @@ export const HOST_TARGETS = Object.freeze({
 // the primary acceptance target.
 export const TARGET = HOST_TARGETS.primary
 export const MINIMUM_DSH_RANGE = '>=0.2.2-rc.5'
-export const PRODUCT_VERSION = '0.8.3'
+export const PRODUCT_VERSION = '0.9.0'
 // Exact test tree for the acceptance target. One plugin artifact targets this
 // host generation; range admission decides future hosts, never a whitelist.
 export const HOST_TREES = Object.freeze({

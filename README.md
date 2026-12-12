@@ -10,7 +10,9 @@ Run `/session-insights` in DeepSeek Harness (DSH) to review your session history
 
 ## Quick start
 
-The 0.8.3 Bundle requires DSH `>=0.2.2-rc.5` and Node.js `>=24.9.0`. The plugin runs without Python. Upgrade rc.4 and older hosts before installing.
+This branch develops 0.9.0. The registry commands below install the published 0.8.3 release.
+
+The 0.9.0 Bundle requires DSH `>=0.2.2-rc.5` and Node.js `>=24.9.0`. The plugin runs without Python. Upgrade rc.4 and older hosts before installing.
 
 The full rc.5 host dependency tree retains known advisories. Review the [security policy](SECURITY.md#known-upstream-dependency-gap) before use.
 
@@ -65,22 +67,40 @@ Model analysis uses the report’s privacy mode unless you set `--analysis-priva
 
 ```text
 /session-insights [--days N] [--project PATH] [--locale zh-CN|en|ru]
+  [--max-sessions N] [--max-input-mib N]
   [--privacy MODE] [--analysis-privacy MODE] [--analysis-depth conversation|evidence]
   [--report-timezone ZONE] [--deterministic] [--resume] [--workdir RUN] [--no-open]
 ```
 
-- Use `--project` with an absolute path, for example `/path/to/project` or `C:/path/to/project` on Windows. Quote paths containing spaces. If the selection exceeds 2,000 sessions or 64 MiB of input, shorten the time window or select one project.
+- Use `--project` with an absolute path, for example `/path/to/project` or `C:/path/to/project` on Windows. Quote paths containing spaces. The filter includes the named directory and its descendants.
 - Dates and hours use the host timezone by default. Set `--report-timezone Asia/Shanghai` or `--report-timezone UTC+08:00` to choose another.
 - Resume model analysis with `--resume --workdir RUN` and the same days, project, locale, timezone, depth and privacy settings. If more than one run matches, use the reported directory to choose. When model output remains invalid after one repair attempt, the workflow can keep a local report marked as a fallback.
 - For a report generated directly by the command, `--no-open` returns just the file path. Open the HTML yourself when you want to view it.
 
 Run directories hold the report and its evidence until you remove them. Type `/session-insights --cleanup RUN` to preview one run, then add `--confirm` to delete that run and its reports. The plugin only removes directories it marked as its own. If the agent requests cleanup through its tool, the host must ask you to approve it.
 
+### Large reports in 0.9.0
+
+The native plugin stops at 2,000 sessions or 64 MiB of cumulative UTF-8 JSON snapshots, whichever comes first. Disk size can differ. Narrow the date range or project first. To give Web more room, merge this entry into `$DSH_HOME/profiles/web/cordis.patch.yml` and restart the profile. Use the corresponding profile directory for other hosts.
+
+```yaml
+- id: session-insights
+  config:
+    maxInputMiB: 128
+    concurrency: 1
+```
+
+The defaults for `maxSessions`, `maxInputMiB`, `concurrency` and `queueLimit` are 2000, 64, 2 and 8. Each is a positive integer with a maximum of 20000, 512, 4 and 32 respectively. The Worker old-space budget `workerHeapMiB` defaults to the larger of 256 and four times `maxInputMiB`. This is also its minimum, with a ceiling of 4096. Increasing the session, input or heap budget above the defaults forces one analysis at a time per plugin instance. Peak process memory can be higher. Each report file has a separate 32 MiB limit.
+
+Use `--max-sessions` and `--max-input-mib` to lower limits for one run. The prepare tool accepts `max_sessions` and `max_input_mib` under the same caps. Omit these options on resume.
+
+Select a count in **Tools and permissions** to see the matching sessions. Tool names suggest behavior but cannot prove ownership or side effects. Filtered exports omit whole-report model findings.
+
 ## DSH compatibility
 
-Version 0.8.3 targets DSH `0.2.2-rc.5`. The DSH compatibility check admits later host versions under the declared range. Each later host requires verification of its interfaces and package resolution. The [0.8.2 release notes](docs/releases/v0.8.2.md) record its rc.3 acceptance and package identity.
+Version 0.9.0 targets DSH `0.2.2-rc.5`. The DSH compatibility check admits later host versions under the declared range. Each later host requires verification of its interfaces and package resolution. The [0.8.2 release notes](docs/releases/v0.8.2.md) record its rc.3 acceptance and package identity.
 
-Finish an in-progress semantic run with its original version or start a new run after upgrading. The input identity changed in 0.8.3, so earlier runs cannot resume under it. Existing reports remain readable, and the standalone CLI rebuilds stale deterministic caches.
+Finish an in-progress semantic run with its original version or start a new run after upgrading. The input identity changed in 0.9.0, so earlier runs cannot resume under it. Existing reports remain readable, and the standalone CLI rebuilds stale deterministic caches.
 
 For a source installation, check out the intended release tag before running `dsh plugin --profile web add .` from that checkout.
 

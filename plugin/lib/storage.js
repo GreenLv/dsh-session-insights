@@ -27,6 +27,15 @@ import { homedir } from 'node:os'
 import { randomUUID } from 'node:crypto'
 
 export const MAX_JSON_BYTES = 16 * 1024 * 1024
+const isReport = name => name === 'report.json' || name === 'base-report.json'
+const artifactLimit = name => isReport(name) || name === 'report.html' ? 32 * 1024 * 1024 : MAX_JSON_BYTES
+
+export function checkSize(name, data) {
+  const size = Buffer.byteLength(data)
+  const limit = artifactLimit(name)
+  if (size > limit)
+    throw new Error(`oversized artifact ${name}: ${size} bytes exceeds ${limit} bytes; reduce --days or filter --project`)
+}
 const MARKER = '.session-insights-native.json'
 const ID = /^run-[0-9TZ-]+-[0-9a-f-]{36}$/
 function inside(root, path) {
@@ -116,22 +125,23 @@ export class Store {
     return this.check(path)
   }
   read(run, name, managed = true) {
+    const limit = artifactLimit(name)
     const path = this.path(run, name, managed)
     const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW || 0))
     try {
       const st = fstatSync(fd)
-      if (!st.isFile() || st.nlink !== 1 || st.size > MAX_JSON_BYTES)
+      if (!st.isFile() || st.nlink !== 1 || st.size > limit)
         throw new Error('unsafe or oversized artifact')
       const chunks = []
       let size = 0
       while (true) {
         const buffer = Buffer.alloc(
-          Math.min(64 * 1024, MAX_JSON_BYTES + 1 - size),
+          Math.min(64 * 1024, limit + 1 - size),
         )
         const length = readSync(fd, buffer, 0, buffer.length, null)
         if (!length) break
         size += length
-        if (size > MAX_JSON_BYTES) throw new Error('oversized artifact')
+        if (size > limit) throw new Error('oversized artifact')
         chunks.push(buffer.subarray(0, length))
       }
       return JSON.parse(Buffer.concat(chunks).toString('utf8'))
@@ -152,9 +162,8 @@ export class Store {
     inside(run, path)
     this.check(dirname(path), { directory: true, create: true })
     this.check(path)
-    const data = text ? value : JSON.stringify(value, null, 2) + '\n'
-    if (Buffer.byteLength(data) > (text ? 32 * 1024 * 1024 : MAX_JSON_BYTES))
-      throw new Error('oversized artifact')
+    const data = text ? value : JSON.stringify(value, null, isReport(name) ? 0 : 2) + '\n'
+    checkSize(name, data)
     const temporary = resolve(dirname(path), `.write-${randomUUID()}`)
     const fd = openSync(
       temporary,

@@ -227,6 +227,7 @@ export const MESSAGES = {
     en: 'Do not claim accepted or verified_completed; outcome_inference is inferred only.',
     ru: 'Не заявляйте accepted или verified_completed; outcome_inference — только inferred.',
   },
+  'semantic.facet.rule.4': {"zh-CN": "关注插件、疑似 MCP 和 Shell 的重复失败、权限阻塞与结果不明的操作。区分尝试、审批、执行与已证实的影响。名称仅是线索，不能据此认定来源或副作用。", "en": "Check repeated failures, permission blocks and uncertain outcomes around plugins, possible MCP and shell calls. Separate attempts, approval, execution and confirmed effects. Names alone prove neither origin nor effects.", "ru": "Проверьте повторы сбоев, ограничения и неизвестные результаты плагинов, возможных вызовов MCP и оболочки. Различайте попытку, разрешение, выполнение и подтверждённые последствия. Имя не доказывает источник или эффект."},
   'semantic.facet.rule.3': {
     'zh-CN': '所有用户可见字符串使用简体中文。',
     en: 'Write every user-visible string in English.',
@@ -247,6 +248,7 @@ export const MESSAGES = {
     en: 'Recommendations need two supporting task families unless singleton_observation is true.',
     ru: 'Рекомендацию должны поддерживать минимум два семейства задач, иначе singleton_observation должен быть true.',
   },
+  'semantic.aggregate.rule.4': {"zh-CN": "仅凭有引用的证据归纳跨任务的工具异常。单次观察需标明，不能凭工具名推断插件故障或数据外发。", "en": "Cite evidence for patterns across tasks. Flag isolated observations. Never infer a plugin fault or data transfer from a tool name.", "ru": "Подтверждайте повторяющиеся проблемы ссылками на факты. Отмечайте единичные случаи. Не судите о сбое плагина или передаче данных по названию инструмента."},
   'semantic.aggregate.rule.3': {
     'zh-CN': '不得把 inferred 结果描述为 verified 或 accepted；所有用户可见字符串使用简体中文。',
     en: 'Do not describe inferred results as verified or accepted; write every user-visible string in English.',

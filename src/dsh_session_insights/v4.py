@@ -3,7 +3,7 @@
 # host generation the reading rules were verified against. The supported
 # floor is >=0.2.2-rc.5: later hosts stay admitted by that range (forward
 # compatibility), rc.4 and earlier hosts are refused.
-IDENTITY = {"target_dsh_version": "0.2.2-rc.5", "input_format_version": 4, "analyzer_semantics": "v4-dsh022rc5.1"}
+IDENTITY = {"target_dsh_version": "0.2.2-rc.5", "input_format_version": 4, "analyzer_semantics": "v4-dsh022rc5.2"}
 SURFACE = {"user/message", "assistant/message", "system/message", "developer/message", "tool/result"}
 
 def validate_records(records, known, *, physical=False):

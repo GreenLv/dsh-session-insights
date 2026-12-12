@@ -372,6 +372,26 @@
       "items": {
         "type": "object",
         "properties": {
+          "tool_activity": {
+            "type": "object",
+            "propertyNames": {"enum": ["shell", "file", "network", "mcp", "other"]},
+            "additionalProperties": {
+              "type": "object",
+              "propertyNames": {"enum": ["calls", "failures", "blocked", "cancelled", "unknown"]},
+              "additionalProperties": {"type": "integer", "minimum": 0}
+            }
+          },
+          "tool_frequencies": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "prefixItems": [{"type": "string"}, {"type": "integer", "minimum": 1}]
+            }
+          },
+          "tool_frequencies_omitted": {"type": "integer", "minimum": 0},
           "tool_execution": {
             "type": "object",
             "required": [

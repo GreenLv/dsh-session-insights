@@ -10,7 +10,9 @@
 
 ## 安装并生成第一份报告
 
-0.8.3 插件包（Bundle）要求 DSH `>=0.2.2-rc.5` 和 Node.js `>=24.9.0`，安装插件无需 Python。rc.4 及更早宿主请先升级。
+当前分支开发 0.9.0。下方安装命令使用已发布的 0.8.3。
+
+0.9.0 插件包（Bundle）要求 DSH `>=0.2.2-rc.5` 和 Node.js `>=24.9.0`，安装插件无需 Python。rc.4 及更早宿主请先升级。
 
 rc.5 完整宿主仍有已知依赖漏洞。使用前请阅读[安全说明](SECURITY.md#known-upstream-dependency-gap)。
 
@@ -65,22 +67,40 @@ Windows 上如果重装时因文件占用报 `EPERM`，先退出桌面应用和�
 
 ```text
 /session-insights [--days N] [--project PATH] [--locale zh-CN|en|ru]
+  [--max-sessions N] [--max-input-mib N]
   [--privacy MODE] [--analysis-privacy MODE] [--analysis-depth conversation|evidence]
   [--report-timezone ZONE] [--deterministic] [--resume] [--workdir RUN] [--no-open]
 ```
 
-- `--project` 使用绝对路径，例如 `/path/to/project` 或 Windows 上的 `C:/path/to/project`。路径包含空格时用双引号括起来。若选中超过 2,000 个会话或 64 MiB 输入，缩短时间范围或只选一个项目。
+- `--project` 使用绝对路径，例如 `/path/to/project` 或 Windows 上的 `C:/path/to/project`。路径包含空格时用双引号括起来。筛选范围包括指定目录及其所有子目录。
 - 报告的日期和时段默认按宿主时区统计。可用 `--report-timezone Asia/Shanghai` 或 `--report-timezone UTC+08:00` 指定时区。
 - 用 `--resume --workdir RUN` 继续模型分析，天数、项目、语言、时区、分析深度和隐私设置须与该次运行相同。匹配到多个运行时，按提示指定目录。模型输出修正一次后仍不合格时，流程可保留一份标记为回退结果的本地报告。
 - 对于命令直接生成的报告，`--no-open` 让命令只返回文件路径。需要查看时自行打开 HTML。
 
 报告和证据会保存在各自的运行目录。先输入 `/session-insights --cleanup RUN` 预览，再加 `--confirm` 删除这一次运行和它的报告。清理只接受插件标记过的目录。如果由智能体调用清理工具，宿主必须向你请求批准。
 
+### 0.9.0 如何分析较大的会话集
+
+原生插件默认最多读取 2,000 个会话，入选快照按 UTF-8 JSON 累计最多 64 MiB。磁盘占用不等于输入大小。超限时可先缩短时间范围或指定项目。如果要扩大 Web 的分析范围，把以下条目合并到 `$DSH_HOME/profiles/web/cordis.patch.yml`，然后重启该宿主。其他宿主请使用对应的配置目录。
+
+```yaml
+- id: session-insights
+  config:
+    maxInputMiB: 128
+    concurrency: 1
+```
+
+`maxSessions`、`maxInputMiB`、`concurrency`、`queueLimit` 分别控制会话数、输入大小、并发数和排队数，默认值依次为 2000、64、2、8，均为正整数，上限依次为 20000、512、4、32。Worker 老生代堆预算 `workerHeapMiB` 默认为 256 与输入上限四倍中的较大值，手动设置时不得低于该值或超过 4096。提高会话数、输入或堆预算后，单个插件实例一次只分析一份报告。进程实际内存占用可能更高，每个报告文件另限 32 MiB。
+
+单次运行可用 `--max-sessions` 和 `--max-input-mib` 收紧上限。准备工具的 `max_sessions` 和 `max_input_mib` 遵守同一限制。续跑时省略这些选项。
+
+在「工具与权限」里点击数字可定位相关会话。工具名称只提供行为线索，无法确认插件归属或实际影响。导出筛选结果时会排除全量模型结论。
+
 ## DSH 兼容性
 
-0.8.3 以 DSH `0.2.2-rc.5` 为验收目标。DSH 兼容性检查按声明范围允许后续宿主版本准入，实际版本需单独验证接口和包解析。[0.8.2 发行说明](docs/releases/v0.8.2.md)记录其 rc.3 验收与软件包身份。
+0.9.0 以 DSH `0.2.2-rc.5` 为验收目标。DSH 兼容性检查按声明范围允许后续宿主版本准入，实际版本需单独验证接口和包解析。[0.8.2 发行说明](docs/releases/v0.8.2.md)记录其 rc.3 验收与软件包身份。
 
-升级前请用原版本完成进行中的语义分析，或在升级后重新开始。0.8.3 更新了分析身份，旧运行无法继续恢复。既有报告仍可打开，独立命令行工具会按需重建旧确定性缓存。
+升级前请用原版本完成进行中的语义分析，或在升级后重新开始。0.9.0 更新了分析身份，旧运行无法继续恢复。既有报告仍可打开，独立命令行工具会按需重建旧确定性缓存。
 
 从源码安装时，请先检出所需的发布标签，再在该目录运行 `dsh plugin --profile web add .`。
 

@@ -37,7 +37,7 @@ const blockedFacts = (built) =>
 
 test('identity targets rc.5 semantics', () => {
   assert.equal(INPUT_IDENTITY.target_dsh_version, '0.2.2-rc.5')
-  assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh022rc5.1')
+  assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh022rc5.2')
 })
 
 test('APPROVAL_CANCELLED is neither caller cancellation nor human rejection', () => {

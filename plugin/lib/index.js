@@ -19,12 +19,34 @@ export const inject = ['commands', 'tools', 'sessionQuery']
 const LOCALES = new Set(['zh-CN', 'en', 'ru'])
 const PRIVACY = new Set(['local', 'redacted', 'metrics'])
 const DEPTHS = new Set(['conversation', 'evidence'])
-// Instance-wide analysis budget. Each run keeps the 2000-session/64 MiB input
-// bound; at most this many runs collect and analyze concurrently, and further
-// requests queue (cancellably) instead of multiplying Workers. The Worker
-// maxOldGenerationSizeMb below caps one Worker's old space, not host RSS.
+// Only the profile can enlarge the budget. Requests may narrow it.
 const ANALYSIS_CONCURRENCY = 2
 const ANALYSIS_QUEUE_LIMIT = 8
+const MiB = 1024 * 1024
+function integer(value, key, max, min = 1) {
+  if (!Number.isSafeInteger(value) || value < min || value > max)
+    throw new Error(`${key} must be an integer in [${min}, ${max}]`)
+  return value
+}
+function profileLimits(config = {}) {
+  const {maxSessions = 2000, maxInputMiB = 64, concurrency = ANALYSIS_CONCURRENCY,
+    queueLimit = ANALYSIS_QUEUE_LIMIT} = config
+  integer(maxSessions, 'maxSessions', 20000)
+  integer(maxInputMiB, 'maxInputMiB', 512)
+  integer(concurrency, 'concurrency', 4)
+  integer(queueLimit, 'queueLimit', 32)
+  const minimum = Math.max(256, maxInputMiB * 4)
+  const workerHeapMiB = integer(config.workerHeapMiB === undefined ? minimum : config.workerHeapMiB,
+    'workerHeapMiB for maxInputMiB', 4096, minimum)
+  // An enlarged profile runs exclusively, including collection and serialization.
+  const large = maxSessions > 2000 || maxInputMiB > 64 || workerHeapMiB > 256
+  return { maxSessions, maxInputMiB, workerHeapMiB, concurrency: large ? 1 : concurrency, queueLimit }
+}
+function requestLimits(raw, limits) {
+  const limit = (key, cap) => raw[key] === undefined ? cap : integer(raw[key], key, cap)
+  return { ...limits, maxSessions: limit('max_sessions', limits.maxSessions),
+    maxInputMiB: limit('max_input_mib', limits.maxInputMiB) }
+}
 function schema(properties, required = []) {
   return { type: 'object', properties, required, additionalProperties: false }
 }
@@ -41,7 +63,7 @@ function publicError(error) {
 function cancelled(signal) {
   if (signal?.aborted) throw new Error('session insights cancelled')
 }
-export function analyze(snapshots, options, signal) {
+export function analyze(snapshots, options, signal, heap = 256) {
   cancelled(signal)
   return new Promise((resolvePromise, reject) => {
     // A worker provides cancellable CPU analysis, not an external command.
@@ -50,7 +72,7 @@ export function analyze(snapshots, options, signal) {
       workerData: { snapshots, options },
       env: {},
       execArgv: [],
-      resourceLimits: { maxOldGenerationSizeMb: 256 },
+      resourceLimits: { maxOldGenerationSizeMb: heap },
     })
     let settled = false
     const done = (error, value) => {
@@ -63,7 +85,9 @@ export function analyze(snapshots, options, signal) {
     signal?.addEventListener('abort', abort, { once: true })
     if (signal?.aborted) abort()
     worker.once('message', (value) => done(null, value))
-    worker.once('error', (error) => done(error))
+    worker.once('error', (error) => done(error.code === 'ERR_WORKER_OUT_OF_MEMORY'
+      ? new Error(`Analysis Worker ran out of memory (workerHeapMiB=${heap}). Reduce the selection or increase the profile heap.`)
+      : error))
     worker.once('exit', (code) => {
       if (!settled)
         done(new Error(`analysis worker exited before a result (${code})`))
@@ -127,7 +151,7 @@ function matchesProject(cwd, project) {
   return key === root || key.startsWith(root.endsWith('/') ? root : root + '/')
 }
 
-async function collectSnapshots(ctx, options, signal) {
+async function collectSnapshots(ctx, options, signal, limits = profileLimits()) {
   cancelled(signal)
   const records = await ctx.sessionQuery.listSessions(signal)
   cancelled(signal)
@@ -152,46 +176,53 @@ async function collectSnapshots(ctx, options, signal) {
     if (options.project) {
       if (!matchesProject(header.cwd, options.project)) continue
     }
-    if (snapshots.length >= 2000)
-      throw new Error('session selection exceeds the native analysis bound; reduce --days or filter --project')
+    if (snapshots.length >= limits.maxSessions)
+      throw new Error(`Session count bound exceeded: at least ${snapshots.length + 1} candidates, maxSessions=${limits.maxSessions}; ${bytes} bytes collected. Adjust profile limits, reduce --days or filter --project.`)
     const observation = await ctx.sessionQuery.observeSession(header.id, {signal, projectionMode: 'none'})
     let snapshot
     try {
       cancelled(signal)
+      if (observation.header.id !== header.id) throw new Error('session identity changed; retry analysis')
+      if (!Number.isFinite(observation.header.createdAt) || observation.header.createdAt < cutoff ||
+          observation.header.createdAt > options.now ||
+          (options.project && !matchesProject(observation.header.cwd, options.project))) continue
       const borrowed = {session: observation.header, events: observation.events,
         inheritedEventCount: observation.inheritedEventCount}
       // The query API materializes a session before returning its lease. Check
       // its serialized size before making a detached copy or sending a Worker.
       const selectedBytes = Buffer.byteLength(JSON.stringify(borrowed))
-      if (selectedBytes > 64 * 1024 * 1024 - bytes)
-        throw new Error('session selection exceeds the native analysis bound; reduce --days or filter --project')
+      if (selectedBytes > limits.maxInputMiB * MiB - bytes)
+        throw new Error(`Cumulative input bound exceeded at session ${snapshots.length + 1}: at least ${bytes + selectedBytes} bytes (${((bytes + selectedBytes) / MiB).toFixed(3)} MiB, last +${selectedBytes} bytes), maxInputMiB=${limits.maxInputMiB}. Adjust profile limits, reduce --days or filter --project.`)
       snapshot = structuredClone(borrowed)
       bytes += selectedBytes
     } finally {
       observation[Symbol.dispose]()
-    }
-    if (snapshot.session.id !== header.id) throw new Error('session identity changed; retry analysis')
-    if (snapshot.session.createdAt < cutoff || snapshot.session.createdAt > options.now) continue
-    if (options.project) {
-      if (!matchesProject(snapshot.session.cwd, options.project)) continue
     }
     cancelled(signal)
     snapshots.push(snapshot)
   }
   return snapshots
 }
-async function prepare(ctx, raw, signal, scheduleAnalysis) {
+async function runAnalysis(ctx, raw, signal, scheduler, deterministic = false) {
   cancelled(signal)
   const store = new Store()
-  if (raw.resume) return resumeRun(store, raw, signal)
+  const limits = requestLimits(raw, scheduler.limits)
+  if (raw.resume && !deterministic) {
+    if (raw.max_sessions !== undefined || raw.max_input_mib !== undefined)
+      throw new Error('Resume uses stored data; omit selection limits.')
+    return resumeRun(store, raw, signal)
+  }
   const options = { ...normalizeOptions(raw), now: Date.now() }
-  const built = await scheduleAnalysis(signal, async () => {
-    const snapshots = await collectSnapshots(ctx, options, signal)
-    return analyze(snapshots, options, signal)
+  return scheduler.schedule(signal, async () => {
+    const snapshots = await collectSnapshots(ctx, options, signal, limits)
+    const result = analyze(snapshots, options, signal, limits.workerHeapMiB)
+    // Worker construction cloned its input synchronously.
+    snapshots.length = 0
+    const built = await result
+    cancelled(signal)
+    const run = store.create()
+    return deterministic ? renderReport(store, run, built.report) : prepareSemantic(store, run, built)
   })
-  cancelled(signal)
-  const run = store.create()
-  return prepareSemantic(store, run, built)
 }
 // Canonical selection scope of a resume request. Defaults match
 // normalizeOptions; project uses the recorded key form so a relative or
@@ -277,17 +308,6 @@ function resumedResult(workdir, m) {
     selection: m.selection,
   }
 }
-async function deterministicReport(ctx, raw, signal, scheduleAnalysis) {
-  const options = { ...normalizeOptions(raw), now: Date.now() }
-  const built = await scheduleAnalysis(signal, async () => {
-    const snapshots = await collectSnapshots(ctx, options, signal)
-    return analyze(snapshots, options, signal)
-  })
-  cancelled(signal)
-  const store = new Store(),
-    run = store.create()
-  return renderReport(store, run, built.report)
-}
 // The cleanup deletion path must be authorized by a human through the
 // host's trusted approval seam (or a directly typed command). A model-supplied
 // confirm=true alone never authorizes deletion; without an approval service
@@ -328,6 +348,8 @@ function parseCommandInput(rawInput) {
   const options = {}
   const valued = new Map([
     ['--days', 'days'],
+    ['--max-sessions', 'max_sessions'],
+    ['--max-input-mib', 'max_input_mib'],
     ['--project', 'project'],
     ['--privacy', 'privacy'],
     ['--analysis-privacy', 'analysis_privacy'],
@@ -346,7 +368,10 @@ function parseCommandInput(rawInput) {
     else if (valued.has(token)) {
       if (tokens[index + 1] === undefined)
         throw new Error(`${token} requires a value`)
-      options[valued.get(token)] = tokens[++index]
+      const value = tokens[++index]
+      if (token.startsWith('--max-') && !/^\d+$/.test(value))
+        throw new Error(`${token} requires a positive integer`)
+      options[valued.get(token)] = token.startsWith('--max-') ? Number(value) : value
     } else throw new Error(`unknown option: ${token}`)
   }
   return options
@@ -378,16 +403,17 @@ function payload(text) {
     throw new Error('payload_json must be a bounded JSON string')
   return JSON.parse(text)
 }
-export function apply(ctx) {
+export function apply(ctx, config = {}) {
+  const limits = profileLimits(config)
   const lifetime = new AbortController(), pending = new Set()
-  // Analysis gate: at most ANALYSIS_CONCURRENCY runs collect and analyze at
+  // Analysis gate: at most limits.concurrency runs collect and analyze at
   // once; further requests wait in a cancellable FIFO. Queued and running work
   // is rejected when the plugin unloads, and no Worker or lease outlives it.
   const gate = {
     active: 0,
     queue: [],
     admit() {
-      while (this.active < ANALYSIS_CONCURRENCY && this.queue.length) {
+      while (this.active < limits.concurrency && this.queue.length) {
         const task = this.queue.shift()
         this.active += 1
         task.go()
@@ -399,10 +425,10 @@ export function apply(ctx) {
     },
   }
   const scheduleAnalysis = (signal, operation) => {
-    if (gate.queue.length >= ANALYSIS_QUEUE_LIMIT)
+    if (gate.queue.length >= limits.queueLimit)
       return Promise.reject(
         new Error(
-          `session insights analysis queue is full (${ANALYSIS_QUEUE_LIMIT} waiting); retry after current runs complete`,
+          `session insights analysis queue is full (${limits.queueLimit} waiting); retry after current runs complete`,
         ),
       )
     return new Promise((resolveTask, rejectTask) => {
@@ -440,6 +466,7 @@ export function apply(ctx) {
       gate.admit()
     })
   }
+  const scheduler = { limits, schedule: scheduleAnalysis }
   const owned = (signal, operation) => {
     const combined = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal
     cancelled(combined)
@@ -476,6 +503,8 @@ export function apply(ctx) {
     'Prepare bounded semantic evidence from DSH snapshots in memory. No raw snapshots are persisted.',
     schema({
       days: { type: 'integer' },
+      max_sessions: { type: 'integer', minimum: 1, maximum: limits.maxSessions },
+      max_input_mib: { type: 'integer', minimum: 1, maximum: limits.maxInputMiB },
       project: { type: 'string' },
       privacy: { type: 'string', enum: [...PRIVACY] },
       analysis_privacy: { type: 'string', enum: [...PRIVACY] },
@@ -485,7 +514,7 @@ export function apply(ctx) {
       resume: { type: 'boolean' },
       workdir: { type: 'string' },
     }),
-    (args, exec) => prepare(ctx, args, exec?.signal, scheduleAnalysis),
+    (args, exec) => runAnalysis(ctx, args, exec?.signal, scheduler),
   )
   const runSchema = (extra) =>
     schema({ workdir: { type: 'string' }, ...extra }, [
@@ -542,7 +571,7 @@ export function apply(ctx) {
     name: 'session-insights',
     description: 'Analyze DSH sessions and create a local retrospective',
     input: {
-      hint: '[--days N] [--project PATH] [--privacy MODE] [--analysis-privacy MODE] [--analysis-depth LEVEL] [--locale zh-CN|en|ru] [--report-timezone ZONE] [--deterministic] [--resume] [--workdir RUN] [--cleanup RUN [--confirm]] [--no-open]',
+      hint: '[--days N] [--project PATH] [--max-sessions N] [--max-input-mib N] [--privacy MODE] [--analysis-privacy MODE] [--analysis-depth LEVEL] [--locale zh-CN|en|ru] [--report-timezone ZONE] [--deterministic] [--resume] [--workdir RUN] [--cleanup RUN [--confirm]] [--no-open]',
     },
     async handler(invocation) {
       return owned(invocation.signal, async signal => {
@@ -563,18 +592,13 @@ export function apply(ctx) {
           : '\nOpen the report file in a local browser to view it; the HTML works offline and nothing is uploaded.'
         const reportText = path => options.no_open ? path : `Session insights report: ${path}${viewHint}`
         if (options.deterministic) {
-          const result = await deterministicReport(
-            ctx,
-            options,
-            signal,
-            scheduleAnalysis,
-          )
+          const result = await runAnalysis(ctx, options, signal, scheduler, true)
           return {
             kind: 'success',
             text: reportText(result.report),
           }
         }
-        const result = await prepare(ctx, options, signal, scheduleAnalysis)
+        const result = await runAnalysis(ctx, options, signal, scheduler)
         if (result.metrics_semantic_skipped || result.selected === 0) {
           const report = finalize(
             new Store(),
@@ -603,6 +627,8 @@ export function apply(ctx) {
   })
 }
 export const _test = {
+  profileLimits,
+  requestLimits,
   normalizeProjectInput,
   normalizeOptions,
   parseCommandInput,

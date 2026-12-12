@@ -8,12 +8,13 @@ user work, authorization or completion.
 
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from dsh_session_insights import analyzer
+from dsh_session_insights import analyzer, semantic
 from dsh_session_insights.v4 import IDENTITY
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,6 +70,40 @@ def build(snapshot: dict):
 
 def blocked_facts(messages: list[dict]) -> list[dict]:
     return [m["tool_facts"] for m in messages if m.get("tool_facts", {}).get("outcome") == "blocked"]
+
+
+class ToolActivityTests(unittest.TestCase):
+    def test_repeated_mcp_failure_keeps_two_evidence_ids(self):
+        snapshot = snapshot_with_result_error({"message": "failed"})
+        events = snapshot["events"]
+        events[4]["data"].update(name="mcp__private_server__query", arguments='{"key":"private-argument"}')
+        call, result = deepcopy(events[4:6])
+        call["data"]["callId"] = "second"
+        message = result["data"]["message"]
+        message["id"] += "-2"
+        message["toolCallId"] = message["source"]["callId"] = "second"
+        events[6:6] = [call, result]
+        for i, event in enumerate(events):
+            event["seq"] = i
+        report, row, session = build(snapshot)
+        self.assertEqual(row["tool_activity"], {"mcp": {"calls": 2, "failures": 2}})
+        evidence, _ = semantic.family_messages(
+            report["task_families"][0], [session], config_for(snapshot["session"]), 6000
+        )
+        facts = [item for item in evidence if item.get("tool_facts")]
+        self.assertEqual(len({item["id"] for item in facts}), 2)
+        self.assertEqual({item["tool_facts"]["origin_hint"] for item in facts}, {"possible_mcp"})
+        self.assertNotIn("private_server", json.dumps(facts))
+        self.assertNotIn("private-argument", json.dumps(facts))
+        self.assertEqual(analyzer.tool_group("prefix_mcp__server__tool"), "other")
+
+    def test_network_hint_does_not_disclose_new_output(self):
+        header, *events = base_rows()
+        header.pop("type")
+        events[4]["data"].update(name="web_fetch", arguments="{}")
+        _, row, session = build({"session": header, "events": events})
+        self.assertEqual(row["tool_activity"], {"network": {"calls": 1}})
+        self.assertNotIn("Ran synthetic tests", json.dumps(session["semantic_messages"]))
 
 
 class ApprovalNonGrantTests(unittest.TestCase):
@@ -147,7 +182,7 @@ class TeamModeTests(unittest.TestCase):
 
     def test_identity_targets_rc5_semantics(self):
         self.assertEqual(IDENTITY["target_dsh_version"], "0.2.2-rc.5")
-        self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh022rc5.1")
+        self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh022rc5.2")
 
     def test_team_mode_is_counted_as_configuration(self):
         rows = base_rows()

@@ -65,7 +65,7 @@ def install(home: Path) -> None:
         shutil.copytree(
             REPO_ROOT,
             source_copy,
-            ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", "*.egg-info", "build", "dist", ".venv", "node_modules", ".pytest_cache"),
+            ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", "*.egg-info", "build", "dist", ".venv", "node_modules", ".pytest_cache", ".pnpm-store", "reports"),
         )
         if had_previous:
             tool.replace(backup)

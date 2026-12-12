@@ -577,6 +577,20 @@ function recordWorkingDirectory(s, d, seq, inherited = false) {
   s.working_directory_changes++
   s.cwd_segments.push({seq, key, label: cwdLabel(d.cwd), inherited})
 }
+// A V4 call carries a name, not a trustworthy provider identity.
+// Keep this vocabulary bounded and never send command arguments to the UI.
+export function toolGroup(name) {
+  if (typeof name === 'string' && name.length <= 64 && /^mcp__[A-Za-z0-9_-]{1,32}__[A-Za-z0-9_-]+$/.test(name)) return 'mcp'
+  if (['bash', 'pwsh', 'shell', 'exec_command', 'powershell'].includes(name)) return 'shell'
+  if (['apply_patch', 'write_file', 'str_replace_editor', 'edit_file'].includes(name)) return 'file'
+  if (['web_fetch', 'web_search'].includes(name)) return 'network'
+  return 'other'
+}
+function activity(session, group, key) {
+  const row = session.tool_activity[group] ??= {}
+  row[key] = (row[key] || 0) + 1
+}
+
 export function parseSnapshot(snapshot, opts, coverage) {
   if (
     !object(snapshot) ||
@@ -613,6 +627,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
   const s = {
     ...Object.fromEntries(counters.map((k) => [k, 0])),
     ...Object.fromEntries(maps.map((k) => [k, new Map()])),
+    tool_activity: {},
     rawId,
     family: h.origin === 'subagent' ? String(h.parentSession || rawId) : rawId,
     cwd,
@@ -671,6 +686,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
     opts.privacy === 'metrics'
       ? 'metrics'
       : opts.analysis_privacy || opts.privacy
+  const messageDigests = new Set()
   function message(role, raw, seq, facts) {
     if (
       analysisPrivacy === 'metrics' ||
@@ -679,15 +695,16 @@ export function parseSnapshot(snapshot, opts, coverage) {
       return
     const text = sanitize(raw, analysisPrivacy, role === 'tool' ? 700 : 12000)
     if (!text || text === '[code omitted]') return
-    const digest = hash(`${role}\0${facts?.recovery || facts?.cancelled || facts?.approval ? `${facts.record_identity}\0` : ''}${text}`)
-    if (!s.messages.some((m) => m.digest === digest))
-      s.messages.push({
-        role,
-        text,
-        seq,
-        digest,
-        ...(facts ? { tool_facts: facts } : {}),
-      })
+    const digest = hash(`${role}\0${facts ? `${facts.record_identity ?? seq}\0` : ''}${text}`)
+    if (messageDigests.has(digest)) return
+    messageDigests.add(digest)
+    s.messages.push({
+      role,
+      text,
+      seq,
+      digest,
+      ...(facts ? { tool_facts: facts } : {}),
+    })
   }
   for (const r of snapshot.events) {
     if (!object(r)) {
@@ -769,8 +786,8 @@ export function parseSnapshot(snapshot, opts, coverage) {
       if (type === 'tool/call' || type === 'tool/ptc-dispatch-start') {
         const inner = type === 'tool/ptc-dispatch-start', id = inner ? d.subCallId : d.callId
         const argumentText = typeof d.arguments === 'string' ? d.arguments : canonical(d.arguments)
-        const tool = sanitize(d.name, 'redacted', 100)
-        const call = {tool, verification:test('VERIFICATION_COMMAND_RE',argumentText), diagnostic:test('DIAGNOSTIC_COMMAND_RE',argumentText), content_dump:test('CONTENT_DUMP_COMMAND_RE',argumentText), state_change:test('STATE_CHANGE_COMMAND_RE',argumentText), git_commit:/(?:^|\s)git\s+commit/.test(argumentText)}
+        const tool = toolGroup(d.name) === 'mcp' ? 'mcp' : sanitize(d.name, 'redacted', 100)
+        const call = {tool, group: toolGroup(d.name), verification:test('VERIFICATION_COMMAND_RE',argumentText), diagnostic:test('DIAGNOSTIC_COMMAND_RE',argumentText), content_dump:test('CONTENT_DUMP_COMMAND_RE',argumentText), state_change:test('STATE_CHANGE_COMMAND_RE',argumentText), git_commit:/(?:^|\s)git\s+commit/.test(argumentText)}
         s.calls.set(id, call)
         // Scoped identity travels with the prefix: a settlement or recovery
         // recorded after the inherited cut must still resolve this call.
@@ -958,6 +975,8 @@ export function parseSnapshot(snapshot, opts, coverage) {
         ),
         approval = args?.sandbox_permissions || 'default'
       count(s.fingerprints, fp)
+      const group = toolGroup(raw)
+      activity(s, group, 'calls')
       s.tool_calls++
       if (!d.inner) s.tool_execution.outer_calls++
       count(s.tool_counts, name)
@@ -1003,7 +1022,8 @@ export function parseSnapshot(snapshot, opts, coverage) {
         : prior ? (prior.epoch < s.epoch || prior.approval !== approval ? 'state_change_retries' : 'unchanged_retries') : null
       if (retryKind) s[retryKind]++
       const call = {
-        tool: name,
+        tool: group === 'mcp' ? 'mcp' : name,
+        group,
         retry_kind: retryKind,
         fingerprint: fp,
         approval,
@@ -1037,6 +1057,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
         if (!s.settled_calls.has(scope) && !s.recovery_seen.has(scope)) {
           s.recovery_seen.add(scope)
           s.tool_recovery[recovery]++
+          activity(s, s.scoped_calls.get(scope)?.group || 'other', 'unknown')
           const call = s.scoped_calls.get(scope) || { tool: 'unknown' }
           // A recorded call can be provisionally classified as a retry before
           // its result arrives. Recovery removes that attribution and breaks
@@ -1049,6 +1070,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
             seq,
             {
               tool: call.tool,
+              group: call.group || 'other',
               outcome: 'unknown',
               recovery,
               record_identity: scope,
@@ -1066,6 +1088,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
         continue
       }
       s.settled_calls.add(scope)
+      const matched = s.scoped_calls.get(scope) || { tool: 'unknown', group: 'other' }
       // Structured caller cancellation (rc.1 ABORTED classifications) is
       // counted separately from execution failures before any failure,
       // retry or verification attribution. The code lives at error.code or
@@ -1078,6 +1101,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
             : null)
           : null
       if (cancelledCode) {
+        activity(s, matched.group, 'cancelled')
         s.tool_execution[d.inner ? 'inner_cancelled' : 'outer_cancelled']++
         // Scoped lookup only: a same-callId call in another turn/step must
         // never impersonate this settlement's metadata; without a matching
@@ -1092,6 +1116,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
           seq,
           {
             tool: call.tool || 'unknown',
+            group: call.group || 'other',
             outcome: 'cancelled',
             cancelled: cancelledCode,
             record_identity: scope,
@@ -1120,6 +1145,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
             : null)
           : null
       if (approvalCode) {
+        activity(s, matched.group, 'blocked')
         s.tool_execution[approvalCode === 'APPROVAL_UNAVAILABLE' ? 'approval_unavailable' : 'approval_cancelled']++
         const call = s.scoped_calls.get(scope) || { tool: 'unknown' }
         message(
@@ -1128,6 +1154,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
           seq,
           {
             tool: call.tool || 'unknown',
+            group: call.group || 'other',
             outcome: 'blocked',
             approval: approvalCode,
             record_identity: scope,
@@ -1143,7 +1170,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
         )
         continue
       }
-      const call = s.calls.get(id) || { tool: 'unknown' },
+      const call = matched,
         value = d.message || d
       if (DELEGATION_TOOL_NAMES.has(String(call.tool || ''))) {
         s.delegation.dispatches++
@@ -1169,6 +1196,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
       // PTC ancestry alone does not prove an outer failure duplicates an inner one.
       if (a.structured_failure) s.tool_execution[d.inner ? 'inner_failures' : 'outer_failures']++
       if (a.structured_failure) {
+        activity(s, call.group, 'failures')
         s.tool_failures++
         count(s.failure_tools, call.tool)
         if (call.fingerprint)
@@ -1197,14 +1225,11 @@ export function parseSnapshot(snapshot, opts, coverage) {
         !s.permissionSeen.has(id)
       )
         { s.permission_blocks++; s.permissionSeen.add(id) }
-      if (
-        call.verification ||
-        call.state_change ||
-        a.outcome === 'failure' ||
-        call.git_commit
-      ) {
+      const detailed = call.verification || call.state_change || a.outcome === 'failure' || call.git_commit
+      if (detailed || call.group !== 'other') {
         const facts = {
           tool: call.tool,
+          group: call.group,
           outcome: a.outcome,
           exit_code: a.exit_code,
           cause: a.cause,
@@ -1212,7 +1237,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
           state_change: !!call.state_change,
           git_commit: !!call.git_commit,
         }
-        const lines = call.content_dump
+        const lines = !detailed || call.content_dump || call.group === 'mcp'
           ? []
           : txt
               .split(/\r?\n/)
@@ -1479,6 +1504,7 @@ function publicSession(s, opts) {
     turns: s.turn_ids.size,
     active_minutes: round(s.duration_ms / 60000, 1),
     log_generation_version: s.generation,
+    tool_activity: s.tool_activity,
     tool_execution: s.tool_execution,
     tool_recovery: { ...s.tool_recovery },
     child_sessions: s.children.size,
@@ -1554,6 +1580,8 @@ function publicSession(s, opts) {
     tokens: s.tokens,
     token_measurement: {...s.token_measurement},
     reasoning_efforts: publicCounts(s.reasoning_efforts, opts, 'effort'),
+    tool_frequencies: ranked(s.tool_counts).slice(0, 5),
+    tool_frequencies_omitted: Math.max(0, s.tool_counts.size - 5),
     top_tools: ranked(s.tool_counts)
       .slice(0, 5)
       .map(([n]) => n),
@@ -1634,6 +1662,7 @@ export function buildReport(snapshots, input = {}) {
       projectLabels.set(id, `${label}-${hash(id).slice(0, 8)}`)
   for (const s of sessions) s.project = projectLabels.get(s.projectId)
   const rows = sessions.map((s) => publicSession(s, opts))
+  const rowFor = new Map(sessions.map((session, i) => [session, rows[i]]))
   coverage.sessions_analyzed = sessions.length
   const totals = {
     ...Object.fromEntries(counters.map((k) => [k, sum(sessions, k)])),
@@ -1728,7 +1757,7 @@ export function buildReport(snapshots, input = {}) {
           ),
       ),
         root = sorted.find((s) => s.role === 'root_task') || sorted[0],
-        row = rows[sessions.indexOf(root)],
+        row = rowFor.get(root),
         latencies = sorted.flatMap((s) => s.assistant_latencies),
         roles = groupBy(sorted, 'role')
       return {
@@ -2029,6 +2058,7 @@ export function buildReport(snapshots, input = {}) {
     count(perSession, s)
     excerpts.push({
       ...e,
+      rollout_id: identifier(s.rawId, opts, 'rollout'),
       project: s.project,
       project_id: s.projectId,
       date: calendarInZone(s.time, opts.report_timezone).date,
@@ -2115,7 +2145,7 @@ export function buildReport(snapshots, input = {}) {
   const report = {
     schema: 'dsh-session-insights/1',
     schema_version: 1,
-    analyzer_version: '0.8.3-v4-dsh022rc5.1',
+    analyzer_version: '0.9.0-v4-dsh022rc5.2',
     product: 'dsh-session-insights',
     runtime: 'dsh',
     generated_at: new Date(opts.now).toISOString(),

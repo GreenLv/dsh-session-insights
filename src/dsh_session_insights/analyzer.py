@@ -36,7 +36,7 @@ from .v4 import IDENTITY, validate_records
 
 SCHEMA_VERSION = 1
 SCHEMA_ID = "dsh-session-insights/1"
-ANALYZER_VERSION = "0.8.3-v4-dsh022rc5.1"
+ANALYZER_VERSION = "0.9.0-v4-dsh022rc5.2"
 FAILURE_RULE_VERSION = "5.1.0"
 # Bumped whenever the selected log generation or the parse rules that feed a
 # cached session change, so a stale cache cannot mask a generation upgrade.
@@ -47,7 +47,8 @@ FAILURE_RULE_VERSION = "5.1.0"
 # team mode-change stats all change what a cached session records.
 # 12: 0.8.2 retargeted the input contract to DSH 0.2.2-rc.3 (v4-dsh022rc3.1).
 # 13: 0.8.3 targets rc.5 and only explicitly completed turns count as complete.
-DETERMINISTIC_CACHE_VERSION = 13
+# 14: bounded per-session tool activity and behavior hints.
+DETERMINISTIC_CACHE_VERSION = 14
 ROLE_NAMES = ("root_task", "task_subagent", "action_reviewer", "unknown_system_rollout")
 
 # Session-log generations understood by this reader. Native V3 is the current
@@ -1428,6 +1429,7 @@ def new_session(meta: dict[str, Any], timestamp: datetime, path: Path, config: A
         "correction_messages": 0,
         "clarification_requests": 0,
         "tool_calls": 0,
+        "tool_activity": {},
         "tool_counts": Counter(),
         "tool_failures": 0,
         "text_error_signals": 0,
@@ -1625,9 +1627,11 @@ def add_semantic_tool_evidence(
         or config.analysis_depth != "evidence"
     ):
         return
-    if not (call.get("verification") or call.get("state_change") or analysis.get("outcome") == "failure" or call.get("git_commit")):
+    detailed = call.get("verification") or call.get("state_change") or analysis.get("outcome") == "failure" or call.get("git_commit")
+    if not detailed and call.get("group", "other") == "other":
         return
-    summary = tool_evidence_summary(value, call, analysis, config)
+    include_output = detailed and call.get("group") != "mcp"
+    summary = tool_evidence_summary(value if include_output else "", call, analysis, config)
     if not summary:
         return
     digest = hashlib.sha256(f"tool\0{record_identity}\0{summary}".encode("utf-8")).hexdigest()
@@ -1644,6 +1648,7 @@ def add_semantic_tool_evidence(
             "digest": digest,
             "tool_facts": {
                 "tool": call.get("tool", "unknown"),
+                "group": call.get("group", "other"),
                 "outcome": analysis.get("outcome", "unknown"),
                 "exit_code": analysis.get("exit_code"),
                 "cause": analysis.get("cause"),
@@ -1689,6 +1694,7 @@ def add_cancelled_tool_evidence(
             "digest": digest,
             "tool_facts": {
                 "tool": call.get("tool", "unknown"),
+                "group": call.get("group", "other"),
                 "outcome": "cancelled",
                 "cancelled": cancelled,
                 "record_identity": record_identity,
@@ -1741,6 +1747,7 @@ def add_blocked_tool_evidence(
             "digest": digest,
             "tool_facts": {
                 "tool": call.get("tool", "unknown"),
+                "group": call.get("group", "other"),
                 "outcome": "blocked",
                 "approval": approval,
                 "record_identity": record_identity,
@@ -1791,6 +1798,7 @@ def add_recovery_tool_evidence(
             "digest": digest,
             "tool_facts": {
                 "tool": call.get("tool", "unknown"),
+                "group": call.get("group", "other"),
                 "outcome": "unknown",
                 "recovery": recovery,
                 "record_identity": record_identity,
@@ -1908,6 +1916,24 @@ def process_event(
         session["mcp_call_events"] += 1
 
 
+def tool_group(name: str) -> str:
+    """Name-based hints only. Never infer plugin ownership from an unfamiliar name."""
+    if len(name) <= 64 and re.fullmatch(r"mcp__[A-Za-z0-9_-]{1,32}__[A-Za-z0-9_-]+", name):
+        return "mcp"
+    if name in {"bash", "pwsh", "shell", "exec_command", "powershell"}:
+        return "shell"
+    if name in {"apply_patch", "write_file", "str_replace_editor", "edit_file"}:
+        return "file"
+    if name in {"web_fetch", "web_search"}:
+        return "network"
+    return "other"
+
+
+def note_activity(session: dict[str, Any], group: str, key: str) -> None:
+    row = session["tool_activity"].setdefault(group, {})
+    row[key] = row.get(key, 0) + 1
+
+
 def process_call(
     session: dict[str, Any],
     payload: dict[str, Any],
@@ -1923,6 +1949,8 @@ def process_call(
     approval_mode = call_approval_mode(arguments)
     session["call_sequence"] += 1
     session["tool_calls"] += 1
+    group = tool_group(raw_name)
+    note_activity(session, group, "calls")
     session["tool_counts"][name] += 1
     session["fingerprint_counts"][fingerprint] += 1
     session["file_extensions"].update(extract_file_extensions(arguments))
@@ -1958,7 +1986,8 @@ def process_call(
         session[retry_kind] += 1
     if call_id:
         session["calls"][call_id] = {
-            "tool": name,
+            "tool": "mcp" if group == "mcp" else name,
+            "group": group,
             "retry_kind": retry_kind,
             "fingerprint": fingerprint,
             "git_commit": contains_git_commit(arguments),
@@ -1983,8 +2012,9 @@ def process_call_output(
     seq: int | None = None,
 ) -> None:
     call_id = str(payload.get("call_id") or "")
-    call = session["calls"].get(
-        call_id,
+    calls = session["scoped_calls"] if "scope" in payload else session["calls"]
+    call = calls.get(
+        payload.get("scope", call_id),
         {
             "tool": "unknown",
             "fingerprint": None,
@@ -2003,6 +2033,7 @@ def process_call_output(
     if cause_override and analysis["structured_failure"]:
         analysis["cause"] = cause_override
     if analysis["structured_failure"]:
+        note_activity(session, call.get("group", "other"), "failures")
         session["tool_failures"] += 1
         session["failure_tools"][call["tool"]] += 1
         if call.get("fingerprint"):
@@ -2045,7 +2076,7 @@ def process_call_output(
         call,
         analysis,
         config,
-        record_identity=call_id or f"sequence-{call.get('sequence', 0)}",
+        record_identity=payload.get("scope") or call_id or f"sequence-{call.get('sequence', 0)}",
         seq=seq,
     )
 
@@ -2994,6 +3025,7 @@ def process_dsh_record(
             if scope not in session["settled_calls"] and scope not in session["recovery_seen"]:
                 session["recovery_seen"].add(scope)
                 session["tool_recovery"][recovery_kind] += 1
+                note_activity(session, session["scoped_calls"].get(scope, {}).get("group", "other"), "unknown")
                 scoped_call = session["scoped_calls"].get(scope, {})
                 if scoped_call.get("retry_kind"):
                     session[scoped_call["retry_kind"]] -= 1
@@ -3030,6 +3062,7 @@ def process_dsh_record(
             # A cancelled result without its own turn/step (a PTC settlement,
             # for example) keeps the recorded scope's position instead of
             # reporting a fabricated null position for a call we do know.
+            note_activity(session, scoped_call.get("group", "other"), "cancelled")
             cancelled_call = {**scoped_call, "call_id": call_id,
                               "turn": data.get("turn") if data.get("turn") is not None else scoped_call.get("turn"),
                               "step": data.get("step") if data.get("step") is not None else scoped_call.get("step")}
@@ -3060,6 +3093,7 @@ def process_dsh_record(
         if approval_code is not None:
             session["tool_execution"]["approval_unavailable" if approval_code == "APPROVAL_UNAVAILABLE" else "approval_cancelled"] += 1
             scoped_call = session["scoped_calls"].get(scope, {})
+            note_activity(session, scoped_call.get("group", "other"), "blocked")
             blocked_call = {**scoped_call, "call_id": call_id,
                             "turn": data.get("turn") if data.get("turn") is not None else scoped_call.get("turn"),
                             "step": data.get("step") if data.get("step") is not None else scoped_call.get("step")}
@@ -3095,7 +3129,7 @@ def process_dsh_record(
             isinstance(error_object, dict) and error_object.get("code") == "FS_SANDBOX_DENIED"
         ):
             cause_override = "permission_boundary"
-        call = session["calls"].get(call_id, {})
+        call = session["scoped_calls"].get(scope, {})
         tool_name = str(call.get("tool") or "")
         if tool_name in DELEGATION_TOOL_NAMES:
             # Dispatch acknowledgement only: the eventual subagent settlement
@@ -3105,7 +3139,7 @@ def process_dsh_record(
         # PTC ancestry is not proof of duplicated causality; count failed outcomes.
         process_call_output(
             session,
-            {"call_id": call_id, "output": analysis_input},
+            {"call_id": call_id, "output": analysis_input, "scope": scope},
             config,
             cause_override=cause_override,
             structured_permission=sandbox_denied or user_rejected,
@@ -3666,6 +3700,7 @@ def session_public_view(session: dict[str, Any], config: AnalysisConfig) -> dict
         "user_messages": session["user_messages"],
         "assistant_messages": session["assistant_messages"],
         "log_generation_version": session.get("log_generation_version"),
+        "tool_activity": session["tool_activity"],
         "tool_execution": session["tool_execution"],
         "tool_recovery": dict(session.get("tool_recovery") or {"outcome_unknown": 0, "not_started": 0}),
         "child_sessions": len(session["child_sessions"]),
@@ -3754,6 +3789,8 @@ def session_public_view(session: dict[str, Any], config: AnalysisConfig) -> dict
         "median_user_response_seconds": safe_round(statistics.median(session["user_response_seconds"])) if session["user_response_seconds"] else 0,
         "tokens": token_view(session["tokens"]),
         "token_measurement": dict(session.get("token_measurement") or {}),
+        "tool_frequencies": [list(pair) for pair in session["tool_counts"].most_common(5)],
+        "tool_frequencies_omitted": max(0, len(session["tool_counts"]) - 5),
         "top_tools": [name for name, _ in session["tool_counts"].most_common(5)],
         "file_extensions": [name for name, _ in session["file_extensions"].most_common(5)],
         "skill_mentions": [name for name, _ in session["skill_mentions"].most_common(5)],
@@ -3802,6 +3839,7 @@ def select_excerpts(sessions: list[dict[str, Any]], config: AnalysisConfig) -> l
         result.append(
             {
                 "kind": candidate["kind"],
+                "rollout_id": session["rollout_id"],
                 "project": session["project"],
                 "project_id": session["project_id"],
                 "date": session["timestamp"].astimezone(report_zone(config)).date().isoformat(),
@@ -4230,7 +4268,7 @@ CACHE_SESSION_FIELDS: frozenset[str] = frozenset({
     "unpaired_job_settlements", "jobs_busy_turn_ends",
     # registries reduced to counts, projected categories, and bounded items
     "job_counts", "job_items_public", "child_sessions",
-    "delegation", "team_summary", "tool_execution", "tool_recovery",
+    "delegation", "team_summary", "tool_activity", "tool_execution", "tool_recovery",
     # counters and measurement lists
     "task_started", "task_complete", "duration_ms", "user_messages",
     "assistant_messages", "prompt_lengths", "correction_messages",

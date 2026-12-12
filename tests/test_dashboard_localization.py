@@ -70,8 +70,8 @@ class DashboardLocalizationTests(unittest.TestCase):
     def test_dynamic_ui_routes_trilingual_text_explicitly(self) -> None:
         required_contracts = [
             'ui(`前段样本稀疏',
-            'Only the first 30 sessions are shown for readability',
-            'Для читаемости показаны только первые 30 сессий',
+            'Search session titles',
+            'Поиск по заголовку',
             'per session on average',
             '"# DSH Session Insights"',
             'Local self-contained report with no network requests.',

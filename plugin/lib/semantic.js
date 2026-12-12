@@ -1,7 +1,8 @@
+import { checkSize } from './storage.js'
 import { INPUT_IDENTITY } from './v4.js'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { hash, sanitize, secretErrors, analysisInternals, normalizeProjectKey, hostReportTimezone } from './analyzer.js'
+import { toolGroup, hash, sanitize, secretErrors, analysisInternals, normalizeProjectKey, hostReportTimezone } from './analyzer.js'
 import rules from './rules.js'
 import { t } from './messages.js'
 
@@ -97,6 +98,12 @@ export function selectFamilies(families, limit = 24) {
   add(recent, limit - selected.length, false)
   return selected
 }
+function toolHints(facts) {
+  const group = facts.group || toolGroup(facts.tool)
+  const effects = { shell: 'process', file: 'file_change', network: 'network' }
+  return { group, origin_hint: group === 'mcp' ? 'possible_mcp' : 'unknown',
+    possible_effect: effects[group] || 'unknown' }
+}
 function candidate(family, sessions, options) {
   const messages = sessions
     .filter(
@@ -115,7 +122,10 @@ function candidate(family, sessions, options) {
         session_ref: analysisInternals.identifier(s.rawId, options, 'rollout'),
       })),
     )
+  const priority = messages.flatMap((m, i) =>
+    ['failure', 'blocked', 'unknown', 'cancelled'].includes(m.tool_facts?.outcome) ? [i] : []).slice(-3)
   const required = [
+    ...priority,
     0,
     ...messages
       .flatMap((m, i) =>
@@ -186,7 +196,9 @@ function candidate(family, sessions, options) {
       text: m.text,
       untrusted_historical_text: true,
       message_truncated: m.message_truncated,
-      ...(m.tool_facts ? { tool_facts: m.tool_facts } : {}),
+      ...(m.tool_facts ? { tool_facts: {
+        ...m.tool_facts, ...toolHints(m.tool_facts),
+      } } : {}),
     }))
   const metrics = Object.fromEntries(
     [
@@ -306,6 +318,7 @@ export function prepareSemantic(store, run, built) {
           t(options.locale, 'semantic.facet.rule.1'),
           t(options.locale, 'semantic.facet.rule.2'),
           t(options.locale, 'semantic.facet.rule.3'),
+          t(options.locale, 'semantic.facet.rule.4'),
         ],
       },
       tasks: candidates.slice(i, i + 6),
@@ -605,6 +618,7 @@ export function prepareAggregate(store, run) {
         t(m.locale, 'semantic.aggregate.rule.1'),
         t(m.locale, 'semantic.aggregate.rule.2'),
         t(m.locale, 'semantic.aggregate.rule.3'),
+        t(m.locale, 'semantic.aggregate.rule.4'),
       ],
       response_envelope: {
         aggregate_input_identity:
@@ -816,15 +830,13 @@ export function renderReport(store, run, report) {
     .replace(/&/g, '\\u0026')
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
+  const html = template
+    .replace('<html lang="zh-CN">', `<html lang="${report.scope.locale}">`)
+    .replace('__DSH_SESSION_INSIGHTS_DATA__', () => json)
+  // Check the escaped HTML before committing the companion JSON.
+  checkSize('report.html', html)
   store.write(run, 'report.json', report)
-  store.write(
-    run,
-    'report.html',
-    template
-      .replace('<html lang="zh-CN">', `<html lang="${report.scope.locale}">`)
-      .replace('__DSH_SESSION_INSIGHTS_DATA__', () => json),
-    { text: true },
-  )
+  store.write(run, 'report.html', html, { text: true })
   return {
     report: store.path(run, 'report.html'),
     data: store.path(run, 'report.json'),

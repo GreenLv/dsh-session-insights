@@ -12,6 +12,12 @@ Public releases are listed newest first.
 - **0.5.x** adapts to V4 session logs and later host releases, with safer recovery and bounded analysis.
 - **0.4.x and earlier** introduce native reports and cleanup, the dashboard, and the original Python CLI.
 
+## 0.9.0 (unreleased)
+
+- Configure native selection and Worker limits in the profile. Distinguish count, input, heap and report errors. Keep the rc.5 target and default selection limits.
+- Follow a tool outcome to matching sessions, search and page through results, and export the filtered selection in the offline report.
+- Preserve distinct tool evidence across repeated failures. Restart earlier semantic runs after upgrading to `v4-dsh022rc5.2`.
+
 ## 0.8.3 - 2026-11-20
 
 - Raise the minimum DSH host to `0.2.2-rc.5`. The DSH compatibility check admits later hosts under the declared range. Each later host requires verification of its interfaces and package resolution.

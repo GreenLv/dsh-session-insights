@@ -101,7 +101,7 @@ class InheritedCancellationIdentityTests(unittest.TestCase):
         self.assertEqual(
             facts[0],
             {
-                "tool": "bash",
+                "tool": "bash", "group": "shell",
                 "outcome": "cancelled",
                 "cancelled": "ABORTED",
                 "record_identity": '["fixture-call-1:ptc:1",null,null]',
@@ -175,9 +175,12 @@ class CancellationBatchIdentityTests(unittest.TestCase):
         encoded = compressor.compress((lines[0] + "\n").encode("utf-8"))
         encoded += compressor.compress(("\n".join(lines[1:]) + "\n").encode("utf-8"))
         (session_dir / "session.v4.jsonl.zstd").write_bytes(encoded)
+        # Keep the fixed, catalog-validated log inside the moving CLI window.
+        created = datetime.fromtimestamp(rows[0]["createdAt"] / 1000, tz=timezone.utc)
+        window = (datetime.now(timezone.utc) - created).days + 2
         command = [
             sys.executable, "-m", "dsh_session_insights", "semantic", "prepare",
-            "--workdir", str(home / "work"), "--days", "120", "--no-semantic-cache",
+            "--workdir", str(home / "work"), "--days", str(max(window, 120)), "--no-semantic-cache",
         ]
         result = subprocess.run(
             command, capture_output=True, text=True, encoding="utf-8", cwd=str(ROOT),
