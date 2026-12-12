@@ -6,17 +6,19 @@ Public releases are listed newest first.
 
 ## Release guide
 
+- **0.9.x** adds profile limits, traceable tool outcomes and a searchable offline report. The DSH minimum stays at 0.2.2-rc.5.
 - **0.8.x** counts cancelled tool calls and structured approval non-grants separately. 0.8.3 requires DSH 0.2.2-rc.5 or later (0.8.2 required 0.2.2-rc.3). Existing semantic runs need to be finished with their original version or restarted.
 - **0.7.x** adds Russian reports and documentation while retaining 0.6.1 run compatibility.
 - **0.6.x** expands coverage of background jobs, delegation and working directories, then strengthens report, privacy and cleanup boundaries.
 - **0.5.x** adapts to V4 session logs and later host releases, with safer recovery and bounded analysis.
 - **0.4.x and earlier** introduce native reports and cleanup, the dashboard, and the original Python CLI.
 
-## 0.9.0 (unreleased)
+## 0.9.0 - 2026-12-12
 
 - Configure native selection and Worker limits in the profile. Distinguish count, input, heap and report errors. Keep the rc.5 target and default selection limits.
 - Follow a tool outcome to matching sessions, search and page through results, and export the filtered selection in the offline report.
 - Preserve distinct tool evidence across repeated failures. Restart earlier semantic runs after upgrading to `v4-dsh022rc5.2`.
+- The full rc.5 host still has 13 known advisories, including one critical. See the [upgrade and security notes](docs/releases/v0.9.0.md).
 
 ## 0.8.3 - 2026-11-20
 

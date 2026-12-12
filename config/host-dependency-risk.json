@@ -1,11 +1,11 @@
 {
   "schema": "dsi-host-risk-acceptance/v1",
-  "product_version": "0.8.3",
+  "product_version": "0.9.0",
   "host_version": "0.2.2-rc.5",
   "authorization": {
     "decision": "accepted",
-    "recorded_on": "2026-11-20",
-    "scope": "Maintainer explicitly accepted the ten reviewed direct advisories only for DSI 0.8.3, the exact official rc.5 host test manifest/lock and reviewed vulnerability facts."
+    "recorded_on": "2026-12-12",
+    "scope": "The maintainer explicitly accepted the 13 reviewed advisories only for DSI 0.9.0 and the exact DSH 0.2.2-rc.5 host test manifest, lock and vulnerability findings."
   },
   "manifest_sha256": "99af1876d0aa0a484e7f69787e03632fddbe38e48de2217452f0d3bc13b4db3c",
   "lock_sha256": "3188d4c784b42e5f1958168eab5c6cf5a54b99bf9f942f00552887b383ed1ef4",
@@ -17,15 +17,17 @@
     "https://github.com/advisories/GHSA-6prh-2h8m-c8cw",
     "https://github.com/advisories/GHSA-9fm3-97px-rjf6",
     "https://github.com/advisories/GHSA-f72v-6w45-q472",
+    "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+    "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
     "https://github.com/advisories/GHSA-px8p-9vwx-vf98",
     "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm",
+    "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
     "https://github.com/advisories/GHSA-xjj6-f33q-929c"
   ],
   "expiry": "A product/host identity or manifest/lock change, new advisory or unreviewed vulnerability facts invalidate this decision. Scanner and capture failures remain failures.",
-  "note": "Ten direct advisories, including four high and six moderate, across 75 or 78 affected package entries in the independently reviewed graph projections. The three-entry difference is indirect reverse propagation of the same advisory. All report fields are bound except per-entry effects (derived reverse propagation) and fixAvailable (solver advice), whose shapes are validated and raw values retained. Package sets, via edges, installed paths, ranges, advisory payloads and metadata remain bound. Root/runtime/Python, new findings and scanner/capture failures remain excluded.",
+  "note": "One critical, six high and six moderate advisories affect 76 package entries. Three cross-spawn advisories are new since 0.8.3. The reviewed projection excludes only derived effects and fixAvailable advice. Raw findings and the nonzero scan exit are retained. This decision excludes plugin, slim runtime and Python dependencies, new findings and scan failures.",
   "report_projection": "npm-v2-findings-without-derived-advice/v1",
   "reviewed_findings_sha256": [
-    "bb43c8b2ec7dd3ef5b57fed546852e880fe7410cd0ca15c7763bbaa3d30f0672",
-    "56c5b1f21375054958c08c4180ce9685d7db68df69d672ffbb9028d5967ca575"
+    "cdc2e8619aac25e899e7d76529a4a5a40912d081abddbe7a1e907d98c9ecd149"
   ]
 }

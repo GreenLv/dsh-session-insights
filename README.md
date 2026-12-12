@@ -10,8 +10,6 @@ Run `/session-insights` in DeepSeek Harness (DSH) to review your session history
 
 ## Quick start
 
-This branch develops 0.9.0. The registry commands below install the published 0.8.3 release.
-
 The 0.9.0 Bundle requires DSH `>=0.2.2-rc.5` and Node.js `>=24.9.0`. The plugin runs without Python. Upgrade rc.4 and older hosts before installing.
 
 The full rc.5 host dependency tree retains known advisories. Review the [security policy](SECURITY.md#known-upstream-dependency-gap) before use.
@@ -19,7 +17,7 @@ The full rc.5 host dependency tree retains known advisories. Review the [securit
 For DSH Web, run:
 
 ```bash
-dsh plugin --profile web add dsh-session-insights@0.8.3
+dsh plugin --profile web add dsh-session-insights@0.9.0
 dsh web
 ```
 
@@ -34,16 +32,18 @@ Open the returned `report.html` path in your browser. The plugin writes it and `
 **Desktop.** Install the same package with the official app's plugin controls. On macOS you can also use the app's bundled CLI:
 
 ```bash
-"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.8.3
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.9.0
 ```
 
 If a Windows reinstall fails with `EPERM` because files are in use, close Desktop and its child host before retrying. Then run the same slash command and open the returned HTML file.
 
 ## Read the report
 
+*The screenshot shows the earlier report layout.*
+
 <p align="center"><img src="https://raw.githubusercontent.com/GreenLv/dsh-session-insights/main/assets/screenshots/dashboard-overview-en.png" alt="Deterministic report overview with synthetic session data" width="640"></p>
 
-- Compare sessions, active time and token usage across two periods. Token totals describe recorded usage, rather than a bill.
+- Compare daily averages for sessions, active hours and tool calls. Token totals reflect recorded usage. Check your provider’s bill for actual charges.
 - See which projects and workflows account for the most activity. Follow the evidence to sessions with failures, retries or unfinished work.
 - Review when you work and which tools, skills and plugins you use. With model analysis enabled, the report can also suggest changes to your workflow and give you prompts to try.
 
@@ -98,7 +98,7 @@ Select a count in **Tools and permissions** to see the matching sessions. Tool n
 
 ## DSH compatibility
 
-Version 0.9.0 targets DSH `0.2.2-rc.5`. The DSH compatibility check admits later host versions under the declared range. Each later host requires verification of its interfaces and package resolution. The [0.8.2 release notes](docs/releases/v0.8.2.md) record its rc.3 acceptance and package identity.
+Version 0.9.0 targets DSH `0.2.2-rc.5`. The DSH compatibility check admits later host versions under the declared range. Each later host requires verification of its interfaces and package resolution. See the [0.9.0 upgrade notes](docs/releases/v0.9.0.md).
 
 Finish an in-progress semantic run with its original version or start a new run after upgrading. The input identity changed in 0.9.0, so earlier runs cannot resume under it. Existing reports remain readable, and the standalone CLI rebuilds stale deterministic caches.
 

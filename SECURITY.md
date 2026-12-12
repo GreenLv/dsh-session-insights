@@ -33,7 +33,9 @@ The Bundle uses a Node.js worker for cancellable snapshot analysis. It does not 
 
 ## Known upstream dependency gap
 
-The 0.8.3 risk decision does not apply to 0.9.0. A new review is required before release.
+**0.9.0 / rc.5 decision (2026-12-12).** The maintainer accepted 13 advisories in the exact full DSH 0.2.2-rc.5 test dependency tree for DSI 0.9.0. One is critical, six are high and six are moderate. The scan reports 76 affected package entries. The three additional advisories since 0.8.3 affect `cross-spawn@7.0.6` on Windows ([GHSA-ghv9](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [GHSA-m6qr](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), [GHSA-w3gc](https://github.com/advisories/GHSA-w3gc-668g-rf8f)). The other ten concern Undici, the MCP client and fflate.
+
+The raw audit still exits 1. Only the [reviewed host inputs and findings](config/host-dependency-risk.json) qualify as `accepted_known_risk`. Changes to the product, host, manifest, lock or findings require reassessment. Scanner failures and other dependency trees remain outside the decision. Installing this plugin leaves the host packages unchanged. The scan does not establish exploitability in a particular installation.
 
 **0.8.3 / rc.5 decision (2026-11-20).** The maintainer accepted ten direct host advisories for the exact DSI 0.8.3 / DSH 0.2.2-rc.5 manifest, lock and reviewed report. Four are high and six moderate, with 75 or 78 affected package entries in the two reviewed reports. The three-entry difference is indirect propagation of the same advisory. The raw host scan exits 1 and is classified as `accepted_known_risk`. Changed product or host inputs, new advisories, unreviewed facts and scanner failures invalidate the decision. Root, runtime and Python findings are outside this host-only decision.
 

@@ -10,8 +10,6 @@
 
 ## 安装并生成第一份报告
 
-当前分支开发 0.9.0。下方安装命令使用已发布的 0.8.3。
-
 0.9.0 插件包（Bundle）要求 DSH `>=0.2.2-rc.5` 和 Node.js `>=24.9.0`，安装插件无需 Python。rc.4 及更早宿主请先升级。
 
 rc.5 完整宿主仍有已知依赖漏洞。使用前请阅读[安全说明](SECURITY.md#known-upstream-dependency-gap)。
@@ -19,7 +17,7 @@ rc.5 完整宿主仍有已知依赖漏洞。使用前请阅读[安全说明](SEC
 使用 DSH Web 时，在终端执行：
 
 ```bash
-dsh plugin --profile web add dsh-session-insights@0.8.3
+dsh plugin --profile web add dsh-session-insights@0.9.0
 dsh web
 ```
 
@@ -34,16 +32,18 @@ dsh web
 **官方桌面版。** 在应用的插件管理界面安装同一个包。macOS 也可以用应用自带的命令行工具：
 
 ```bash
-"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.8.3
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.9.0
 ```
 
 Windows 上如果重装时因文件占用报 `EPERM`，先退出桌面应用和它启动的宿主进程再试。安装后在消息框运行上面的命令，用浏览器打开报告。
 
 ## 报告里有什么
 
+*下图为旧版报告布局。*
+
 <p align="center"><img src="https://raw.githubusercontent.com/GreenLv/dsh-session-insights/main/assets/screenshots/dashboard-overview-zh.png" alt="使用合成会话数据生成的离线报告总览" width="640"></p>
 
-- 对比两个时段的会话数、活跃时间和 token 用量。用量来自会话记录，账单以服务商的数据为准。
+- 对比前后两个时段的日均会话数、活跃小时和工具调用次数。Token 用量来自会话记录，账单以服务商的数据为准。
 - 按项目和工作流程查看投入，顺着报告中的证据找到失败、重试或没有收尾的会话。
 - 查看常用工具、技能和插件，以及自己通常在什么时间使用 DSH。启用模型分析后，报告还可以结合会话给出改进建议和可复制的提示词。
 
@@ -98,7 +98,7 @@ Windows 上如果重装时因文件占用报 `EPERM`，先退出桌面应用和�
 
 ## DSH 兼容性
 
-0.9.0 以 DSH `0.2.2-rc.5` 为验收目标。DSH 兼容性检查按声明范围允许后续宿主版本准入，实际版本需单独验证接口和包解析。[0.8.2 发行说明](docs/releases/v0.8.2.md)记录其 rc.3 验收与软件包身份。
+0.9.0 以 DSH `0.2.2-rc.5` 为验收目标。DSH 兼容性检查按声明范围允许后续宿主版本准入，实际版本需单独验证接口和包解析。详见 [0.9.0 升级说明](docs/releases/v0.9.0.md)。
 
 升级前请用原版本完成进行中的语义分析，或在升级后重新开始。0.9.0 更新了分析身份，旧运行无法继续恢复。既有报告仍可打开，独立命令行工具会按需重建旧确定性缓存。
 
