@@ -503,7 +503,7 @@
       .kpis .card:last-child { grid-column: 1/-1; }
       .kpi-value { font-size: 21px; }
       .toc { gap: 8px; justify-content: space-between; }
-      .toc a, .toc a.active { flex: 0 1 auto; font-size: 13px; text-align: center; overflow-wrap: anywhere; }
+      .toc a, .toc a.active { flex: 0 1 auto; font-size: 13px; text-align: center; overflow-wrap: normal; }
       .toolbar { grid-template-columns: 1fr 1fr; }
     }
     @media(max-width: 600px) {
@@ -512,7 +512,9 @@
       h1 { font-size: 22px; }
       .exports button, .filter-head button { padding: 5px 8px; font-size: 12px; }
       .filter-head { margin: 10px 0; }
-      .filter-head label { flex: 1; min-width: 108px; }
+      .filter-head label { flex: 1; min-width: 146px; }
+      :lang(ru) .filter-head label { flex-basis: 100%; }
+      :lang(ru) #scope { width: auto; margin-left: 0; }
       .filter-head select { width: 100%; }
       #scope { width: 100%; }
       .list-tools input, .list-tools select { width: 100%; }
@@ -526,7 +528,11 @@
       #activity-table td { display: inline-flex; width: 50%; justify-content: space-between; align-items: center; padding: 4px; border: 0; }
       #activity-table td::before { content: attr(data-label); text-align: left; font-size: 12px; }
     }
-    #drilldown-title, #families-title { scroll-margin-top: 64px; }
+    @media(max-width: 380px) {
+      .toc:lang(ru), .toc:lang(en) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+      .toc a, .toc a.active { padding: 8px 2px; }
+    }
+    #drilldown-title, #families-title { scroll-margin-top: 96px; }
   </style>
 </head>
 <body>
