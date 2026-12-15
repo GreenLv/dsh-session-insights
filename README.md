@@ -6,7 +6,11 @@
 [![Release](https://img.shields.io/github/v/release/GreenLv/dsh-session-insights)](https://github.com/GreenLv/dsh-session-insights/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Run `/session-insights` in DeepSeek Harness (DSH) to review your session history. Open the HTML report to compare where you spent time across projects, spot tool failures and retries, and find sessions worth revisiting.
+Run `/session-insights` in DeepSeek Harness (DSH) to turn your session history into an offline HTML report. See where you spent time across projects, then open individual sessions to investigate tool failures and retries.
+
+![Report overview with daily active time, failed tool calls and affected sessions](https://raw.githubusercontent.com/GreenLv/dsh-session-insights/main/assets/screenshots/dashboard-overview-en.png)
+
+In this example, **18 tool calls failed** across **12 of 122 synthetic sessions**. A single session can contain several failures.
 
 ## Quick start
 
@@ -39,10 +43,15 @@ If a Windows reinstall fails with `EPERM` because files are in use, close Deskto
 
 ## Read the report
 
-*The screenshot shows the earlier report layout.*
+Select **View affected sessions** on the overview to find sessions with failed tool calls. If you already selected a project or entered a search term, your filters stay in place.
 
-<p align="center"><img src="https://raw.githubusercontent.com/GreenLv/dsh-session-insights/main/assets/screenshots/dashboard-overview-en.png" alt="Deterministic report overview with synthetic session data" width="640"></p>
+![Four Atlas sessions matching API with failed tool calls](https://raw.githubusercontent.com/GreenLv/dsh-session-insights/main/assets/screenshots/dashboard-sessions-en.png)
 
+Of the 12 affected sessions, **four** match the project `Atlas` and the search term `API`. Expand any row to inspect it.
+
+**Before sharing**, check the count and privacy mode beside the export buttons. JSON details and Markdown summaries cover all matching pages. The original HTML still contains the other sessions. When you export a subset, it excludes model findings about the full report.
+
+- Select a count in **Tools and permissions** to see the matching sessions. Tool names suggest behavior but cannot prove ownership or side effects.
 - Compare daily averages for sessions, active hours and tool calls. Token totals reflect recorded usage. Check your provider’s bill for actual charges.
 - See which projects and workflows account for the most activity. Follow the evidence to sessions with failures, retries or unfinished work.
 - Review when you work and which tools, skills and plugins you use. With model analysis enabled, the report can also suggest changes to your workflow and give you prompts to try.
@@ -79,8 +88,6 @@ Model analysis uses the report’s privacy mode unless you set `--analysis-priva
 
 Run directories hold the report and its evidence until you remove them. Type `/session-insights --cleanup RUN` to preview one run, then add `--confirm` to delete that run and its reports. The plugin only removes directories it marked as its own. If the agent requests cleanup through its tool, the host must ask you to approve it.
 
-From the overview, open the sessions behind a finding. JSON and Markdown exports cover all matches across pages. Filtering does not remove other sessions from the saved HTML. Check the file before sharing.
-
 ### Large reports in 0.10.1
 
 The native plugin stops at 2,000 sessions or 64 MiB of cumulative UTF-8 JSON snapshots, whichever comes first. Disk size can differ. Narrow the date range or project first. To give Web more room, merge this entry into `$DSH_HOME/profiles/web/cordis.patch.yml` and restart the profile. Use the corresponding profile directory for other hosts.
@@ -95,8 +102,6 @@ The native plugin stops at 2,000 sessions or 64 MiB of cumulative UTF-8 JSON sna
 The defaults for `maxSessions`, `maxInputMiB`, `concurrency` and `queueLimit` are 2000, 64, 2 and 8. Each is a positive integer with a maximum of 20000, 512, 4 and 32 respectively. The Worker old-space budget `workerHeapMiB` defaults to the larger of 256 and four times `maxInputMiB`. This is also its minimum, with a ceiling of 4096. Increasing the session, input or heap budget above the defaults forces one analysis at a time per plugin instance. Peak process memory can be higher. Each report file has a separate 32 MiB limit.
 
 Use `--max-sessions` and `--max-input-mib` to lower limits for one run. The prepare tool accepts `max_sessions` and `max_input_mib` under the same caps. Omit these options on resume.
-
-Select a count in **Tools and permissions** to see the matching sessions. Tool names suggest behavior but cannot prove ownership or side effects. Filtered exports omit whole-report model findings.
 
 ## DSH compatibility
 

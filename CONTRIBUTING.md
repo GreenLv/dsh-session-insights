@@ -8,7 +8,8 @@ Contributions should preserve the local-first privacy model and DSH-only public 
 2. Keep deterministic and semantic claims separate. A model-derived observation must remain marked as inferred.
 3. Obtain a dedicated design and security review before adding an upload path, native executable launch, or new provider dependency.
 4. Update the English, Chinese and Russian READMEs together when behavior, compatibility, privacy, or validation scope changes. Update both changelogs when recording a release change.
-5. Run the local checks below and report any relevant checks you could not run.
+5. Before releasing a dashboard change, compare both views in all three READMEs with the rendered report. [Refresh affected screenshots](assets/README.md#refreshing-the-screenshots) and check that the captions, counts and export scope still match.
+6. Run the local checks below and report any relevant checks you could not run.
 
 Compatibility claims require native acceptance against an exact DSH version. CI results alone may be reported only as automated test coverage.
 
