@@ -59,7 +59,7 @@
 
     button, input, select { font: inherit; }
 
-    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible {
       outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent);
       outline-offset: 2px;
     }
@@ -533,15 +533,68 @@
       .toc a, .toc a.active { padding: 8px 2px; }
     }
     #drilldown-title, #families-title { scroll-margin-top: 96px; }
+
+    .report-identity, .export-panel, .exports, #scope { min-width: 0; overflow-wrap: anywhere; }
+    .export-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 6px 12px; max-width: min(100%, 520px); }
+    .export-panel .exports { width: 100%; justify-content: flex-end; }
+    .export-meta, .export-limits { margin: 0; font-size: 13px; color: var(--muted-foreground); }
+    .export-limits { padding: 0; border: 0; }
+    .export-limits summary { color: var(--primary); cursor: pointer; text-align: right; }
+    .export-limits p { margin: 6px 0; max-width: 55ch; }
+    .attention-line {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px;
+      margin: 0 0 12px; padding: 10px 16px;
+      background: var(--card); border-left: 3px solid var(--primary); border-radius: 4px;
+    }
+    .attention-line p { flex: 1 1 260px; min-width: 0; margin: 0; font-size: 15px; text-wrap: pretty; }
+    .attention-line .issue { color: var(--destructive); font-weight: 650; }
+    .attention-line p:lang(zh-CN) { text-wrap: balance; }
+    .attention-line button { color: var(--primary); min-height: 34px; padding: 4px 10px; font-size: 13px; }
+    .drilldown-item summary .meta { display: block; margin: 4px 0 0 18px; font-size: 12px; word-break: keep-all; }
+    .drilldown-item .issue, .pager button, .filter-head button { white-space: nowrap; }
+    .kpi-context { text-wrap: pretty; overflow-wrap: anywhere; }
+    .kpi-context:lang(zh-CN) { word-break: keep-all; }
+    .kpi-value, .bar-value, .drilldown-item .meta { font-variant-numeric: tabular-nums; }
+    .kpi-value, .bar-value, .excerpt, .workflow, .work-area-card, .chips button, .list-tools h2 { overflow-wrap: anywhere; }
+    @media (max-width: 850px) {
+      header { grid-template-columns: minmax(0,1fr); gap: 8px; }
+      .export-panel { justify-content: start; max-width: 100%; gap: 4px 10px; }
+      .export-panel .exports { justify-content: flex-start; }
+      .export-limits summary { text-align: left; }
+      .report-identity p { margin-bottom: 0; }
+    }
+    @media (max-width: 520px) {
+      .export-meta, .export-limits { font-size: 12px; }
+      .attention-line { padding: 8px 10px; }
+      .attention-line p { font-size: 14px; }
+      .attention-line button { min-height: 32px; }
+      .filter-head { gap: 6px; }
+      .filter-head label { gap: 5px; min-width: 110px; }
+      .filter-head select { min-width: 0; }
+      .pager { gap: 5px; }
+      .pager button { padding: 4px 8px; }
+      #activity-table td { width: 100%; gap: 8px; }
+    }
+    @media (max-width: 390px) {
+      .shell { width: calc(100% - 16px); }
+      .toc a, .toc a.active { font-size: 12px; }
+    }
   </style>
 </head>
 <body>
   <main class="shell">
     <header>
-      <div><h1>DSH 会话洞察</h1><p class="subtle" id="report-window"></p></div>
-      <div class="exports">
-        <button type="button" id="export-json">导出 JSON 明细</button>
-        <button type="button" id="export-markdown">导出 Markdown 摘要</button>
+      <div class="report-identity"><h1>DSH 会话洞察</h1><p class="subtle" id="report-window"></p></div>
+      <div class="export-panel">
+        <div class="exports" role="group" aria-label="导出">
+          <button type="button" id="export-json">导出 JSON 明细</button>
+          <button type="button" id="export-markdown">导出 Markdown 摘要</button>
+        </div>
+        <p class="export-meta" id="export-meta"></p>
+        <details class="export-limits" id="export-limits">
+          <summary>导出范围与限制</summary>
+          <p id="export-limits-text"></p>
+        </details>
       </div>
     </header>
     <nav class="toc" aria-label="报告目录">
@@ -590,6 +643,7 @@
     <p class="empty" id="no-results" hidden>没有符合条件的会话，请移除筛选条件。</p>
 
     <div id="overview" class="view">
+    <div class="attention-line" id="attention-summary" role="status"></div>
     <div class="kpis" aria-live="polite">
       <article class="card">
         <div class="kpi-label">活跃时间</div>
@@ -820,7 +874,8 @@
       ["开始日期", ["Start date", "Дата начала"]], ["结束日期", ["End date", "Дата окончания"]], ["项目", ["Project", "Проект"]], ["全部项目", ["All projects", "Все проекты"]],
       ["状态", ["Status", "Статус"]], ["全部会话", ["All sessions", "Все сессии"]], ["角色", ["Role", "Роль"]], ["全部角色", ["All roles", "Все роли"]],
       ["平台", ["Platform", "Платформа"]], ["全部平台", ["All platforms", "Все платформы"]], ["工作分类", ["Work area", "Область работы"]], ["全部分类", ["All areas", "Все области"]],
-      ["重置筛选", ["Reset filters", "Сбросить фильтры"]], ["导出 JSON", ["Export JSON", "Экспорт JSON"]], ["导出 Markdown", ["Export Markdown", "Экспорт Markdown"]],
+      ["重置筛选", ["Reset filters", "Сбросить фильтры"]], ["导出", ["Export", "Экспорт"]], ["导出范围与限制", ["Export scope and limits", "Область и ограничения экспорта"]],
+      ["导出 JSON", ["Export JSON", "Экспорт JSON"]], ["导出 Markdown", ["Export Markdown", "Экспорт Markdown"]],
       ["活跃时间", ["Active time", "Активное время"]], ["Token 用量", ["Tokens", "Токены"]], ["轮次数", ["Turns", "Ходы"]], ["工具调用", ["Tool calls", "Вызовы инструментов"]],
       ["任务族、角色与完成证据", ["Task families, roles, and completion evidence", "Семейства задач, роли и свидетельства завершения"]],
       ["你的工作内容", ["What you work on", "Над чем вы работаете"]], ["会话明细", ["Session details", "Детали сессий"]], ["如何使用 DSH", ["How you use DSH", "Как вы используете DSH"]],
@@ -905,6 +960,12 @@
     const roleLabels = isEnglish ? { root_task: "Root task", task_subagent: "Task subagent", action_reviewer: "Action reviewer", unknown_system_rollout: "Unknown system rollout" } : isRussian ? { root_task: "Корневая задача", task_subagent: "Субагент задачи", action_reviewer: "Проверка действий", unknown_system_rollout: "Неизвестный системный rollout" } : { root_task: "根任务", task_subagent: "业务子代理", action_reviewer: "动作审查", unknown_system_rollout: "未知系统 rollout" };
     const completionLabels = isEnglish ? { yes: "Yes", no: "No", unknown: "Unknown" } : isRussian ? { yes: "Да", no: "Нет", unknown: "Неизвестно" } : { yes: "是", no: "否", unknown: "未知" };
     const kindLabels = isEnglish ? { prompt: "Prompt", follow_up: "Follow-up", correction: "Correction" } : isRussian ? { prompt: "Промпт", follow_up: "Уточнение", correction: "Исправление" } : { prompt: "提示词", follow_up: "后续要求", correction: "纠正" };
+    const privacyLabels = isEnglish
+      ? { local_content: "Local rich content · automatic secret removal", redacted_sample: "Redacted sample", metrics_only: "Metrics only" }
+      : isRussian
+        ? { local_content: "Локальное содержимое · автоматическое удаление секретов", redacted_sample: "Обезличенная выборка", metrics_only: "Только метрики" }
+        : { local_content: "本地丰富内容 · 自动去密钥", redacted_sample: "脱敏抽样", metrics_only: "仅结构指标" };
+    const privacyModeLabel = () => privacyLabels[report.scope?.privacy_mode] || report.scope?.privacy_mode || "";
     const areaLabels = isEnglish ? {
       research_writing: "Research and paper writing", experiments_data: "Experiments and data analysis",
       skills_configuration: "Skills, plugins, and configuration", documents_presentations: "Documents, reports, and presentations",
@@ -1096,7 +1157,8 @@
     }
 
     function setText(id, value) {
-      byId(id).textContent = value;
+      const node = byId(id);
+      if (node.textContent !== value) node.textContent = value;
     }
 
     function appendEmpty(container, text = ui("当前范围内没有足够数据。", "Not enough data in the current scope.", "В текущей области недостаточно данных.")) {
@@ -1107,11 +1169,10 @@
     }
 
     function resetFilters() {
-      drill = null;
+      drills = [];
       byId("search").value = "";
-      const dates = sessions.map((row) => row.date).sort();
-      byId("from-date").value = dates[0] || "";
-      byId("to-date").value = dates[dates.length - 1] || "";
+      byId("from-date").value = byId("from-date").min;
+      byId("to-date").value = byId("to-date").max;
       byId("project-filter").value = "";
       byId("status-filter").value = "";
       byId("role-filter").value = "";
@@ -1124,7 +1185,7 @@
       event.preventDefault();
       if (!families.some(f=>f.task_family_id===familyId)) {
         if (!confirm(ui("该任务在筛选范围外。临时查看全报告？","Outside the current selection. Show the full report temporarily?","Вне выборки. Временно показать весь отчёт?"))) return;
-        saved = { values: filterIds.map(id=>byId(id).value), drill, pages:{...pages} };
+        saved = { values: filterIds.map(id=>byId(id).value), drills, pages:{...pages} };
         byId("restore").hidden = false;
         resetFilters();
       }
@@ -1385,7 +1446,7 @@
       ["partial", ui("未完成的会话", "Incomplete sessions", "Незавершённые сессии")]
     ];
     const pages = { sessions: 0, families: 0 };
-    let drill = null, currentRows = [], families = [], saved = null;
+    let drills = [], currentRows = [], families = [], saved = null;
     const filterIds = ["project-filter","status-filter","platform-filter","role-filter","work-area-filter","from-date","to-date","search"];
     const el = (tag, text, className = "") => {
       const node = document.createElement(tag);
@@ -1409,6 +1470,7 @@
         if (active) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
       }
+      byId("no-results").hidden = view.id === "overview" || currentRows.length > 0;
       if (view.id === "overview") renderTrend(currentRows);
       if (focus) {
         const node = target?.closest(".view") && target !== view ? target : view;
@@ -1423,19 +1485,25 @@
       else location.hash = id;
     }
     function matchesDrill(row) {
-      if (!drill) return true;
-      if (drill.group) return row.tool_activity?.[drill.group]?.[drill.key] > 0;
-      return drill.key === "partial" ? row.status === "partial" : row[drill.key] > 0;
+      for (const { key, group } of drills) {
+        const count = group ? row.tool_activity?.[group]?.[key]
+          : key === "partial" ? Number(row.status === "partial") : row[key];
+        if (!(count > 0)) return false;
+      }
+      return true;
     }
     function inspect(key, label, group) {
-      drill = { key, label, group };
-      applyFilters();
+      if (!drills.some(d => d.key === key && d.group === group)) {
+        drills = [...drills, { key, label, group }];
+        applyFilters();
+      }
       go("sessions");
     }
     function showScope(rows) {
-      byId("no-results").hidden = rows.length > 0;
+      byId("no-results").hidden = !byId("overview").hidden || rows.length > 0;
+      const query = byId("search").value.trim();
       setText("scope", [byId("project-filter").selectedOptions[0]?.textContent,
-        integer.format(rows.length) + " / " + integer.format(sessions.length) + ui(" 个会话"," sessions"," сессий")].join(" · "));
+        integer.format(rows.length) + " / " + integer.format(sessions.length) + ui(" 个会话"," sessions"," сессий")].filter(Boolean).join(" · "));
       const chips = byId("chips");
       chips.replaceChildren();
       const chip = (title,clear) => {
@@ -1444,11 +1512,13 @@
         chips.append(button);
       };
       for (const key of filterIds.slice(1)) {
+        if (key === "search") continue;
         const field = byId(key);
         const initial = key === "from-date" ? field.min : key === "to-date" ? field.max : "";
         if (field.value !== initial) chip(field.selectedOptions?.[0]?.textContent || field.value, () => { field.value = initial; });
       }
-      if (drill) chip(drill.label, () => { drill = null; });
+      if (query) chip(ui("搜索", "Search", "Поиск"), () => { byId("search").value = ""; });
+      for (const item of drills) chip(item.label, () => { drills = drills.filter(d => d !== item); });
       setText("toggle", ui("筛选","Filters","Фильтры") + (chips.children.length ? " (" + chips.children.length + ")" : ""));
     }
     function renderSignals(rows) {
@@ -1461,6 +1531,79 @@
         button.append(el("strong", integer.format(count)));
         panel.append(button);
       }
+    }
+    function renderAttentionSummary(rows, stats = summarize(rows)) {
+      const box = byId("attention-summary");
+      box.replaceChildren();
+      if (!sessions.length) {
+        box.append(el("p", ui("报告中没有会话，请检查分析范围。", "This report has no sessions. Check the analysis scope.", "В отчёте нет сессий. Проверьте диапазон анализа.")));
+        return;
+      }
+      if (!rows.length) {
+        box.append(el("p", ui("没有符合当前筛选条件的会话。", "No sessions match the current filters.", "Текущим фильтрам не соответствуют сессии.")),
+          action(ui("重置筛选", "Reset filters", "Сбросить фильтры"), () => { resetFilters(); byId("toggle").focus(); }));
+        return;
+      }
+      if (stats.toolFailures > 0) {
+        const failedSessions = rows.reduce((n, row) => n + (row.tool_failures > 0 ? 1 : 0), 0);
+        const sentence = document.createElement("p");
+        sentence.append(
+          ui("共 ", "Found ", ""),
+          el("strong", ui(
+            `${integer.format(stats.toolFailures)} 次工具调用失败`,
+            unit(integer.format(stats.toolFailures), "tool-call failure", "tool-call failures"),
+            `Сбоев вызовов инструментов: ${integer.format(stats.toolFailures)}`,
+          ), "issue"),
+          ui(
+            `，涉及 ${integer.format(failedSessions)} 个会话。`,
+            ` across ${unit(integer.format(failedSessions), "session")}.`,
+            `. Затронуто сессий: ${integer.format(failedSessions)}.`,
+          ),
+        );
+        box.append(sentence, action(
+          ui("查看相关会话", "View affected sessions", "Показать сессии со сбоями"),
+          () => inspect("tool_failures", ui("工具调用失败", "Tool failures", "Ошибки инструментов")),
+        ));
+        return;
+      }
+      if (stats.partial) {
+        box.append(el("p", ui(
+          `有 ${integer.format(stats.partial)} 个会话未完成，未发现工具调用失败。`,
+          `${unit(integer.format(stats.partial), "unfinished session")}. No tool-call failures found.`,
+          `Незавершённых сессий: ${integer.format(stats.partial)}. Сбоев вызовов инструментов не найдено.`
+        )), action(ui("查看未完成会话", "View unfinished sessions", "К незавершённым сессиям"),
+          () => inspect("partial", signals.find(([key]) => key === "partial")[1])));
+        return;
+      }
+      box.append(el("p", ui(
+        `当前范围 ${integer.format(rows.length)} 个会话，未发现工具调用失败。`,
+        `${unit(integer.format(rows.length), "session")} in scope. No tool-call failures found.`,
+        `В области ${ruCount(rows.length, "сессия", "сессии", "сессий")}. Сбоев вызовов инструментов не найдено.`,
+      )));
+    }
+    function renderExportInfo(rows) {
+      const mode = privacyModeLabel();
+      setText("export-meta", ui(
+        `导出 ${integer.format(rows.length)} 个会话 · ${mode}`,
+        `${unit(integer.format(rows.length), "session")} to export · ${mode}`,
+        `Для экспорта: ${ruCount(rows.length, "сессия", "сессии", "сессий")} · ${mode}`,
+      ));
+    }
+    function renderExportLimits() {
+      const scope = ui(
+        "JSON 包含匹配的会话明细，Markdown 汇总所有匹配会话，最多列出 5 个工作流示例。筛选不会删除原 HTML 中的其他会话，分享前请检查文件。",
+        "JSON includes matching session details. Markdown summarizes all matches with up to five workflow examples. Filtering leaves other sessions in the HTML. Check the file before sharing.",
+        "В JSON входят данные выбранных сессий. В Markdown — сводка по всем совпадениям и до пяти примеров работы. Фильтры не удаляют другие сессии из HTML. Проверьте файл перед отправкой."
+      );
+      const sample = report.scope.privacy_mode === "redacted_sample" ? ui(
+        "脱敏抽样不能保证整份报告匿名。",
+        "Redacting samples does not anonymize the entire report.",
+        "Обезличивание выборки не гарантирует анонимности всего отчёта."
+      ) : "";
+      const warnings = report.warnings?.length || 0;
+      if (warnings) byId("export-limits").querySelector("summary").append(ui(
+        ` · ${warnings} 条报告提醒`, ` · Report warnings: ${warnings}`, ` · Предупреждений: ${warnings}`));
+      setText("export-limits-text", [scope, sample].filter(Boolean).join(locale === "zh-CN" ? "" : " "));
     }
     function renderActivity(rows) {
       const box = byId("activity-table");
@@ -1526,10 +1669,11 @@
       return page * size;
     }
     function selectedExcerpts(rows) {
+      if (!rows.length) return [];
       const selected = new Set(rows.map(r=>r.rollout_id));
       const families = new Set(rows.map(r=>r.task_family_id));
       return excerpts.filter(e => e.rollout_id ? selected.has(e.rollout_id) :
-        rows.length === sessions.length || (!drill && !byId("search").value && families.has(e.task_family_id) &&
+        rows.length === sessions.length || (!drills.length && !byId("search").value && families.has(e.task_family_id) &&
           filterIds.slice(0,5).every((id,i)=> !byId(id).value || byId(id).value ===
             [projectKey(e),e.status,e.platform,e.role,e.work_area][i]) &&
           (!byId("from-date").value || e.date >= byId("from-date").value) &&
@@ -1546,9 +1690,13 @@
       for (const row of ordered.slice(start,start+30)) {
         const item = el("details","", "drilldown-item");
         const title = el("summary","");
-        title.append(el("strong", row.title || row.project), el("p",
-          [row.project,row.date,statusLabels[row.status] || row.status,number.format(row.active_minutes)+ui(" 分钟"," min"," мин"),
-           ui("失败 ","Failures ","Сбои ") + row.tool_failures].join("   ·   "), row.tool_failures ? "issue" : "meta"));
+        const meta = el("span", "", "meta");
+        meta.append(row.project + " · " + row.date.replaceAll("-", "\u2011") + " · " +
+          (statusLabels[row.status] || row.status).replaceAll(" ", "\u00a0") + " · " +
+          number.format(row.active_minutes) + ui("\u00a0分钟", "\u00a0min", "\u00a0мин"));
+        if (row.tool_failures > 0) meta.append(" · ", el("span",
+          ui("失败 ", "Failures ", "Сбои ") + integer.format(row.tool_failures), "issue"));
+        title.append(el("strong", row.title || row.project), meta);
         item.append(title,el("p", [areaLabels[row.work_area] || row.work_area,ui(row.turns+" 轮",unit(row.turns,"turn"),ruCount(row.turns,"ход","хода","ходов")),
           ui(row.tool_calls+" 次工具调用",unit(row.tool_calls,"tool call"),ruCount(row.tool_calls,"вызов","вызова","вызовов")), integer.format(row.tokens?.total_tokens || 0)+" Token"].join(" · "), "meta"));
         for (const [group, counts] of Object.entries(row.tool_activity || {})) {
@@ -1717,19 +1865,19 @@
       renderBars("hour-bars", rows.length ? hours : [], "count");
     }
 
-    function renderKpis(rows) {
-      const stats = summarize(rows);
+    function renderKpis(rows, stats = summarize(rows)) {
       setText("kpi-sessions", integer.format(stats.sessions));
-      setText("kpi-session-context", isEnglish
+      const outcomes = isEnglish
         ? `Completed ${stats.completed} · Aborted ${stats.aborted} · Incomplete ${stats.partial}`
         : isRussian
           ? `Завершено ${stats.completed} · Прервано ${stats.aborted} · Не завершено ${stats.partial}`
-          : `已完成 ${stats.completed} · 已中止 ${stats.aborted} · 未完成 ${stats.partial}`);
+          : `已完成 ${stats.completed} · 已中止 ${stats.aborted} · 未完成 ${stats.partial}`;
+      setText("kpi-session-context", outcomes.split(" · ").map(item => item.replaceAll(" ", "\u00a0")).join(" · "));
       setText("kpi-hours", isEnglish
         ? `${number.format(stats.activeMinutes / 60)}h`
         : isRussian
-          ? `${number.format(stats.activeMinutes / 60)} ч`
-          : `${number.format(stats.activeMinutes / 60)} 小时`);
+          ? `${number.format(stats.activeMinutes / 60)}\u00a0ч`
+          : `${number.format(stats.activeMinutes / 60)}\u00a0小时`);
       setText("kpi-time-context", ui(
         `平均每会话 ${number.format(stats.activeMinutes / Math.max(1, stats.sessions))} 分钟`,
         `${unit(number.format(stats.activeMinutes / Math.max(1, stats.sessions)), "minute")} per session on average`,
@@ -1737,7 +1885,7 @@
       ));
       setText("kpi-tokens", compact.format(stats.totalTokens));
       setText("kpi-token-context", ui(
-        `日志原始计量 · 缓存输入 ${compact.format(stats.cachedTokens)}`,
+        `日志原始计量 · 缓存输入\u00a0${compact.format(stats.cachedTokens)}`,
         `raw log measure · cached input ${compact.format(stats.cachedTokens)}`,
         `исходная мера из лога · кэшированный ввод ${compact.format(stats.cachedTokens)}`,
       ));
@@ -1912,10 +2060,9 @@
       renderBars("project-bars", items, "sessions");
     }
 
-    function renderInteraction(rows) {
+    function renderInteraction(rows, stats = summarize(rows)) {
       const container = byId("interaction-metrics");
       container.replaceChildren();
-      const stats = summarize(rows);
       const promptValues = rows.map((row) => Number(row.median_prompt_chars) || 0).filter((value) => value > 0).sort((a, b) => a - b);
       const medianPrompt = promptValues.length ? promptValues[Math.floor(promptValues.length / 2)] : 0;
       const items = [
@@ -1944,8 +2091,7 @@
       }
     }
 
-    function renderFriction(rows) {
-      const stats = summarize(rows);
+    function renderFriction(rows, stats = summarize(rows)) {
       const items = [
         { label: ui("工具调用失败", "Tool-call failures", "Сбои вызовов инструментов"), count: stats.toolFailures },
         { label: ui("失败后重复重试", "Repeated retries after failure", "Повторные попытки после сбоя"), count: stats.retries },
@@ -2047,16 +2193,19 @@
     function applyFilters() {
       pages.sessions = pages.families = 0;
       const rows = currentRows = filteredSessions();
+      const stats = summarize(rows);
       showScope(rows);
+      renderAttentionSummary(rows, stats);
+      renderExportInfo(rows);
       renderSignals(rows);
       renderActivity(rows);
       renderWorkAreas(rows);
       renderUsageProfile(rows);
-      renderKpis(rows);
-      renderTrend(rows);
+      renderKpis(rows, stats);
+      if (!byId("overview").hidden) renderTrend(rows);
       renderProjects(rows);
-      renderInteraction(rows);
-      renderFriction(rows);
+      renderInteraction(rows, stats);
+      renderFriction(rows, stats);
       renderWorkflows(rows);
       renderTaskFamilies(rows);
       renderComparison(rows);
@@ -2078,7 +2227,7 @@
 
     function filteredExport() {
       const rows = filteredSessions();
-      const full = rows.length === sessions.length;
+      const full = sessions.length > 0 && rows.length === sessions.length;
       const group = (key) => {
         const counts = new Map();
         for (const row of rows) counts.set(row[key] || "unknown", (counts.get(row[key] || "unknown") || 0) + 1);
@@ -2094,7 +2243,8 @@
         content_mode: report.scope.privacy_mode,
         filters: {
           title: byId("search").value || null,
-          activity: drill,
+          activity: drills.at(-1) || null,
+          ...(drills.length > 1 ? { activities: drills } : {}),
           since: from || null,
           until: to || null,
           project: project || null,
@@ -2328,17 +2478,11 @@
         option.textContent = platform;
         byId("platform-filter").append(option);
       }
-      const privacyLabels = isEnglish
-        ? { local_content: "Local rich content · automatic secret removal", redacted_sample: "Redacted sample", metrics_only: "Metrics only" }
-        : isRussian
-          ? { local_content: "Локальное содержимое · автоматическое удаление секретов", redacted_sample: "Обезличенная выборка", metrics_only: "Только метрики" }
-          : { local_content: "本地丰富内容 · 自动去密钥", redacted_sample: "脱敏抽样", metrics_only: "仅结构指标" };
-      const privacyMode = privacyLabels[report.scope.privacy_mode] || report.scope.privacy_mode;
       setText("report-window", isEnglish
-        ? `${reportDate(report.coverage.since)} to ${reportDate(report.coverage.until)} · ${privacyMode}`
+        ? `${reportDate(report.coverage.since)} to ${reportDate(report.coverage.until)}`
         : isRussian
-          ? `${reportDate(report.coverage.since)} — ${reportDate(report.coverage.until)} · ${privacyMode}`
-          : `${reportDate(report.coverage.since)} 至 ${reportDate(report.coverage.until)} · ${privacyMode}`);
+          ? `${reportDate(report.coverage.since)} — ${reportDate(report.coverage.until)}`
+          : `${reportDate(report.coverage.since)} 至 ${reportDate(report.coverage.until)}`);
       const deterministicCache = report.coverage?.deterministic_cache || {};
       const cacheSuffix = Number.isFinite(deterministicCache.hits)
         ? (isEnglish
@@ -2379,6 +2523,7 @@
       renderRecommendations();
       renderHorizon();
       renderWarnings();
+      renderExportLimits();
       applyFilters();
       navigate(location.hash.slice(1), !!location.hash);
     }
@@ -2393,7 +2538,7 @@
     });
     byId("restore").addEventListener("click", () => {
       filterIds.forEach((id,i)=>{ byId(id).value = saved.values[i]; });
-      drill = saved.drill;
+      drills = saved.drills;
       applyFilters();
       Object.assign(pages,saved.pages);
       renderTaskFamilies(currentRows);

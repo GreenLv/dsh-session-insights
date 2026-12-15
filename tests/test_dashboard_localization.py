@@ -157,6 +157,54 @@ class DashboardLocalizationTests(unittest.TestCase):
         wrong = [args for args in calls if len(args) != 3]
         self.assertEqual(wrong, [], f"ui() must receive zh, en and ru: {wrong}")
 
+    def test_attention_summary_precedes_metrics_and_distinguishes_failures_from_sessions(self) -> None:
+        template = self.template
+        self.assertLess(template.index('id="attention-summary"'), template.index('id="kpi-hours"'))
+        self.assertIn("function renderAttentionSummary(rows, stats = summarize(rows))", template)
+        self.assertIn("const failedSessions = rows.reduce(", template)
+        self.assertIn("stats.toolFailures > 0", template)
+        self.assertIn("查看相关会话", template)
+        self.assertIn("重置筛选", template)
+        self.assertIn("未发现工具调用失败", template)
+
+    def test_export_metadata_and_limits_track_scope_and_privacy(self) -> None:
+        template = self.template
+        self.assertIn('id="export-meta"', template)
+        self.assertIn('id="export-limits"', template)
+        self.assertIn('id="export-limits-text"', template)
+        self.assertIn("function renderExportInfo(rows)", template)
+        self.assertIn('setText("export-meta"', template)
+        self.assertIn("筛选不会删除原 HTML 中的其他会话", template)
+        self.assertIn("脱敏抽样不能保证整份报告匿名", template)
+        self.assertIn("最多列出 5 个工作流示例", template)
+
+    def test_filtered_and_empty_exports_never_carry_full_scope_analysis(self) -> None:
+        self.assertIn("const full = sessions.length > 0 && rows.length === sessions.length;", self.template)
+        export_match = re.search(r"function filteredExport\(\) \{.*?\n    \}", self.template, flags=re.DOTALL)
+        self.assertIsNotNone(export_match, "filteredExport function is missing")
+        export_source = export_match.group(0)
+        self.assertIn("full_scope_recommendations: (full ? report.recommendations || [] : [])", export_source)
+        self.assertIn("semantic_analysis: full ? report.semantic_analysis || null : null", export_source)
+        self.assertIn("semantic_workflows: full ? report.semantic_workflows || [] : []", export_source)
+        self.assertIn("semantic_facets: full ? report.semantic_facets || [] : []", export_source)
+
+    def test_filter_and_search_updates_keep_attention_and_export_in_sync(self) -> None:
+        apply_match = re.search(r"function applyFilters\(\) \{.*?\n    \}", self.template, flags=re.DOTALL)
+        self.assertIsNotNone(apply_match, "applyFilters function is missing")
+        apply_source = apply_match.group(0)
+        self.assertIn("const rows = currentRows = filteredSessions();", apply_source)
+        self.assertIn("renderAttentionSummary(rows, stats);", apply_source)
+        self.assertIn("renderExportInfo(rows);", apply_source)
+        self.assertIn("showScope(rows);", apply_source)
+        self.assertIn('byId("search").addEventListener("input",applyFilters)', self.template)
+
+    def test_responsive_focus_and_failure_marker_contracts(self) -> None:
+        template = self.template
+        self.assertIn("a:focus-visible", template)
+        self.assertIn("@media (max-width: 390px)", template)
+        self.assertIn(".attention-line .issue { color: var(--destructive)", template)
+        self.assertIn(".export-panel", template)
+
 
 if __name__ == "__main__":
     unittest.main()

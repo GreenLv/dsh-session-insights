@@ -1,11 +1,11 @@
 {
   "schema": "dsi-host-risk-acceptance/v1",
-  "product_version": "0.10.0",
+  "product_version": "0.10.1",
   "host_version": "0.3.0-rc.2",
   "authorization": {
     "decision": "accepted",
     "recorded_on": "2026-12-15",
-    "scope": "The maintainer explicitly accepted these 27 advisories only for DSI 0.10.0 and the exact DSH 0.3.0-rc.2 test manifest, lock and reviewed findings, subject to matching rescans and all other acceptance checks."
+    "scope": "The maintainer explicitly accepted these 27 advisories only for DSI 0.10.1 and the exact DSH 0.3.0-rc.2 test manifest, lock and reviewed findings, subject to matching rescans and all other acceptance checks."
   },
   "manifest_sha256": "784ce09c8fe03d8cb0c3b63dde5fecca927fcddbac3d1ab132f70b8de1c06181",
   "lock_sha256": "0291ff8b4fb36be317e3f7cc0af099d826a5d563ec62cf103a145e3e1432c503",

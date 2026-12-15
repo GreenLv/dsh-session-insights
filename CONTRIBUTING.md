@@ -12,6 +12,28 @@ Contributions should preserve the local-first privacy model and DSH-only public 
 
 Compatibility claims require native acceptance against an exact DSH version. CI results alone may be reported only as automated test coverage.
 
+## Writing a changelog entry
+
+Put the newest release first in both changelogs. Use the same version, ISO release date and section order. Open with a brief sentence about what readers can do, what was fixed, or what they need to do before upgrading. Preserve earlier headings and anchor aliases so existing links keep working.
+
+Use the groups that fit the release. The shared section labels are Improvements / 改进, Fixes / 修复, Upgrade and compatibility / 升级与兼容, and Security / 安全. Put a required upgrade action near the top. Write each language for its own readers and keep the effects, conditions and commands aligned. Link the release notes for setup and the acceptance record for test details.
+
+For example, an English entry for a verified report change could read as follows.
+
+```markdown
+## 0.9.0 - 2026-12-12
+
+Find the sessions behind a tool outcome, then search and export the filtered results.
+
+### Improvements
+
+- Filter by project and export all matching sessions from the offline report.
+
+### Upgrade and compatibility
+
+- Finish active semantic runs with the original version or start a new run after upgrading.
+```
+
 ## Local development checks
 
 From the repository root, use Python 3.11 or later and Node.js 24.22.3 or later in the 24.x line, or 26.13.1 or later. The following commands use a POSIX shell. Install Python dependencies in a virtual environment if you do not want to modify your existing environment.
