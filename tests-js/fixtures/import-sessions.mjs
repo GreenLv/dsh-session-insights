@@ -1,13 +1,13 @@
 // Official rc.2 DeepSeek chat-export import harness for D02 regression tests.
 // The conversion runs the PUBLISHED official importer sources
 // (`@deepseek-ai/dsh-deepseek-chat-import/src/importer.ts`, copied verbatim out
-// of node_modules so Node can strip types) against the official
+// of node_modules for test-only transpilation) against the official
 // `@deepseek-ai/dsh-session-persistence-jsonl` backend mounted in a real
 // cordis context. Nothing here fabricates import events: the only hand-written
 // part is the synthetic `deepseek_data-*.zip` input, which follows the
 // exporter's format_version 3 schema. No model, GUI or user data.
 import { createRequire } from 'node:module'
-import { stripTypeScriptTypes } from 'node:module'
+import ts from 'typescript'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { mountSessions } from '../../scripts/dsh-session-services.mjs'
 import { openSync, closeSync, mkdirSync, mkdtempSync, symlinkSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'node:fs'
@@ -144,22 +144,29 @@ export async function importSyntheticExports() {
   let ctx
   mkdirSync(workspacePath, { recursive: true })
   try {
-    // Stage the published importer TypeScript sources verbatim (verified by
-    // hash against the installed package), mechanically transform them with
-    // Node's own TypeScript transform (type stripping; no semantic rewrite),
-    // and resolve official packages through the host tree. The stage sits
-    // outside node_modules because Node refuses to strip types there.
+    // Hash each published input before transpiling. Node 26 strip-only
+    // mode cannot lower the importer's constructor parameter properties.
+    // Use the same test-only compiler on all supported Node versions.
     const pkgDir = dirname(req.resolve('@deepseek-ai/dsh-deepseek-chat-import/package.json'))
     const SOURCES = ['src/importer.ts', 'src/conversation.ts', 'src/format.ts', 'src/archive.ts', 'src/types.ts']
     mkdirSync(join(stage, 'src'), { recursive: true })
     symlinkSync(join(HOST_ROOT, 'node_modules'), join(stage, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
+    writeFileSync(join(stage, 'package.json'), JSON.stringify({type:'module'}))
     const sourceDigests = {}
     for (const rel of SOURCES) {
       const published = readFileSync(join(pkgDir, rel), 'utf8')
       sourceDigests[rel] = createHash('sha256').update(published).digest('hex')
-      let code = stripTypeScriptTypes(published, { mode: 'transform' })
-      code = code.replaceAll(/(from\s+')(\.\/[^']+)\.ts(')/g, '$1$2.js$3')
-      writeFileSync(join(stage, rel.replace(/\.ts$/, '.js')), code)
+      const {outputText, diagnostics} = ts.transpileModule(published, {
+        fileName: rel,
+        reportDiagnostics: true,
+        compilerOptions: {
+          target: ts.ScriptTarget.ES2022,
+          module: ts.ModuleKind.ESNext,
+          rewriteRelativeImportExtensions: true,
+        },
+      })
+      assert.deepEqual(diagnostics?.map(d => d.messageText), [], rel)
+      writeFileSync(join(stage, rel.replace(/\.ts$/, '.js')), outputText)
     }
 
     const { Context } = await load('@deepseek-ai/cordis')
