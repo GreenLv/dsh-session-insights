@@ -138,13 +138,9 @@ jobs:
       - run: node scripts/dsh-repair-fixtures.mjs ${{ matrix.runtime }} --check
       - run: node scripts/dsh-contract-tests.mjs ${{ matrix.runtime }}
       - run: node scripts/dsh-services.mjs ${{ matrix.runtime }}
-      # Real-executor and Agent-scope integration: the official native/PTC
-      # executors over the official loader composition — supported Agent
-      # scopes, one freshly resolved toolSet through resolve → assembly →
-      # execute, positive-controlled refusals, mid-flight cancellation and
-      # owner-dispose teardown, and cleanup ownership under injected
-      # failures. The full host closure lives in the host tree, so this step
-      # runs once per OS on the Node-floor lanes.
+      # Mount native and PTC registries in separate Agent scopes. Capture
+      # native declarations and assemble the PTC SDK before exercising the
+      # calls, cancellation, root teardown and injected startup failures.
       - run: node scripts/dsh-executor-contract.mjs ${{ matrix.host }} --self-test
         if: matrix.node == '24.22.3'
       - run: node scripts/dsh-executor-contract.mjs ${{ matrix.host }}

@@ -285,3 +285,15 @@ test('a child that exits 0 fails the verdict — success is not the injected out
   assert.match(selfTestVerdict({stage: 'init', exit: 0, scratchLeft: false, stagingLeft: false}), /exit 1/)
   assert.match(selfTestVerdict({stage: 'cleanup', exit: null, scratchLeft: false, stagingLeft: false}), /exit 1/)
 })
+
+test('registry refusals reject ambiguous rows and code-like prose', () => {
+  for (const [judge, code] of [[unknownToolRefusalProblem,'UNKNOWN_TOOL'],
+                              [registryUnavailableProblem,'TOOL_REGISTRY_UNAVAILABLE']]) {
+    const batch = errorBatch('pending',code,'unavailable')
+    assert.equal(judge(batch,'pending'),null)
+    batch.results.push(...batch.results)
+    assert.match(judge(batch,'pending'), /ambiguous/)
+  }
+  assert.match(registryUnavailableProblem({rejection:new Error('expected TOOL_REGISTRY_UNAVAILABLE')},'pending'),
+    /unexpected rejection code/)
+})

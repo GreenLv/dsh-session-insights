@@ -32,8 +32,8 @@
 //   an already accepted batch settles under its original root and the
 //   unaffected root keeps serving;
 // - mid-flight cancellation and cleanup: work that verifiably started
-//   (marker) settles as cancelled, later program statements never run, the
-//   PTC workspace/process proves remain, and owner cleanup calls dispose();
+//   (marker) settles as cancelled. Late SDK dispatch is refused. Raw Node
+//   timers have a separate lifetime in the Agent-owned retained REPL.
 // - approval binding: the cleanup deletion path is checked for missing
 //   service, denial, timeout/signal propagation and one-shot replay, with
 //   agent/callId/signal recorded and no deletion on any refusal.
@@ -70,7 +70,7 @@ const args=process.argv.slice(2)
 const runSelfTest=args.includes('--self-test')
 const positional=args.filter(a=>!a.startsWith('--'))
 const runtime=resolve(positional[0] || ''), packageRoot=resolve(positional[1] || '.')
-if(!runtime)throw new Error('target host tree required (tests/dsh-host)')
+if(!positional[0])throw new Error('target host tree required (tests/dsh-host)')
 const req=createRequire(join(runtime,'package.json'))
 const load=async name=>import(pathToFileURL(req.resolve(name)).href)
 const expectedHostVersion=HOST_TARGETS.primary
@@ -105,7 +105,7 @@ const FAIL_STAGE=process.env.DSI_EXECUTOR_FAIL_STAGE||''
 // the no-space form for the ordinary-path control run.
 const scratchRootBase=join(tmpdir(),'dsi-executor-runner-')
 const stagingRootBase=join(runtime,'node_modules','.dsh-session-insights-under-test-')
-let scratchRoot, stagingRoot, stagedRoot
+let scratchRoot, stagingRoot
 const previousHome=process.env.DSH_HOME
 let bootCtx,primaryFailure
 const cleanups=[]
@@ -497,8 +497,7 @@ try {
     assert.ok(Array.isArray(preview.files)&&preview.files.some(file=>file.path.endsWith('report.html')),
       `${mode} cleanup preview must inventory report.html`)
     assert.ok(existsSync(preview.workdir),`${mode} cleanup preview must leave the run in place`)
-    return {workdir:prepared.workdir,selected:prepared.selected,batches,
-      report:finalized.report,cleanup_preview:preview.deleted}
+    return {selected:prepared.selected,batches:batches.length,report_verified:true,cleanup_preview:preview.deleted}
   }
   result.native_workflow=await runWorkflow('native')
   result.ptc_workflow=await runWorkflow('ptc')
@@ -901,7 +900,7 @@ try {
   const runsAfterCancel=await runCount()
   assert.equal(runsAfterCancel,runsAtAbort,'no new run after caller abort')
   // The PTC root stays healthy after cancellation: a fresh short program
-  // still executes, proving no residual child/task was left behind.
+  // still executes after explicitly releasing the earlier environment.
   const healthy=await tools.execute({agent:agentA,toolStep:captureStep(agentA),signal,calls:[{
     type:'tool-call',id:'dsi-post-cancel-1',name:'run_code',
     arguments:JSON.stringify({code:"inspect('alive')",description:'post-cancel health probe'}),

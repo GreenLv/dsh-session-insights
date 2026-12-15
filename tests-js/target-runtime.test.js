@@ -93,3 +93,30 @@ test('service context is disposed if initialization fails before the session tre
     assert.ok(readdirSync(join(fakeRuntime,'node_modules')).some(name=>name.startsWith('.dsh-session-insights-under-test-')))
   } finally {rmSync(root,{recursive:true,force:true})}
 })
+
+test('runtime closure refuses missing peers and duplicate physical instances', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'dsi-closure-'))
+  const version = HOST_TARGETS.primary
+  const host = '@deepseek-ai/dsh'
+  const peer = '@deepseek-ai/dsh-test-peer'
+  const manifest = (dir, data) => {
+    mkdirSync(dir, {recursive:true})
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(data))
+  }
+  try {
+    const module = join(root, 'node_modules', host)
+    manifest(root, {dependencies:{[host]:version}})
+    manifest(module, {name:host, version, peerDependencies:{[peer]:version}})
+    await assert.rejects(inspectRuntime(root), /required DSH peer missing/)
+    manifest(root, {dependencies:{[host]:version,[peer]:version}})
+    manifest(join(root,'node_modules',peer), {name:peer,version})
+    assert.equal((await inspectRuntime(root)).identities.length, 2)
+    // A fresh resolution anchor avoids reusing Node's successful path cache.
+    const other = '@deepseek-ai/dsh-other'
+    const nested = join(root,'node_modules',other)
+    manifest(root, {dependencies:{[host]:version,[other]:version}})
+    manifest(nested, {name:other,version,dependencies:{[peer]:version}})
+    manifest(join(nested,'node_modules',peer), {name:peer,version})
+    await assert.rejects(inspectRuntime(root), /duplicate DSH runtime instance/)
+  } finally {rmSync(root,{recursive:true,force:true})}
+})

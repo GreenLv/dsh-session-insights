@@ -57,9 +57,9 @@ export function readDsiPrepareValue(value) {
   return payload
 }
 
-// run_code's canonical value contains captured logs, optional sandbox facts,
-// and these runner programs' object return values. Keep the sandbox facts
-// instead of parsing content, where partial/denied notices can be appended.
+// The rc.2 REPL returns captured logs and optional sandbox facts. Each test
+// program emits one prefixed JSON record with inspect(). Display content
+// may also contain runtime notices, so it cannot serve as a receipt.
 // requireWorkspaceWrite is used for the real Agent PTC checks; allowDenied
 // is reserved for programs intentionally testing a denied operation.
 export function readPtcProgramResult(batch, expectedCallId,
@@ -86,7 +86,7 @@ export function readPtcProgramResult(batch, expectedCallId,
     || !['full','partial'].includes(sandbox.enforcement)))
     throw new TypeError('PTC must report workspace-write and its enforcement')
   const payloads = value.logs.filter(line => line.startsWith('DSI:'))
-  if (payloads.length !== 1) throw new TypeError('PTC must emit exactly one DSI payload: '+JSON.stringify(value.logs).slice(0,100))
+  if (payloads.length !== 1) throw new TypeError('PTC must emit exactly one DSI payload')
   const program = JSON.parse(payloads[0].slice(4))
   if (!isRecord(program)) throw new TypeError('PTC value must contain an object result')
   return {program, sandbox: sandbox ?? null, logs: value.logs}
@@ -124,6 +124,7 @@ export function unknownToolRefusalProblem(batch, expectedCallId) {
   const rows = batch?.results
   if (!Array.isArray(rows) || rows.length === 0)
     return 'missing result rows'
+  if (rows.length !== 1) return 'ambiguous result rows'
   const row = rows[0]
   if (row?.callId !== expectedCallId)
     return 'callId mismatch: ' + String(row?.callId ?? 'none')
@@ -153,13 +154,12 @@ export function registryUnavailableProblem(settled, expectedCallId) {
     const code = String(rejection?.code ?? rejection?.info?.code
       ?? rejection?.error?.info?.code ?? rejection?.error?.code ?? '')
     if (code === 'TOOL_REGISTRY_UNAVAILABLE') return null
-    if (!code && String(rejection?.message ?? '').includes('TOOL_REGISTRY_UNAVAILABLE'))
-      return null
     return 'unexpected rejection code: ' + (code || '(none)')
   }
   const rows = settled?.results
   if (!Array.isArray(rows) || rows.length === 0)
     return 'missing result rows'
+  if (rows.length !== 1) return 'ambiguous result rows'
   const row = rows[0]
   if (row?.callId !== expectedCallId)
     return 'callId mismatch: ' + String(row?.callId ?? 'none')
