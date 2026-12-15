@@ -17,9 +17,9 @@ on:
           - pack
           - windows-accept
       dsh_version:
-          description: 'Official DSH host version to install for acceptance (exact rc.2 target)'
+        description: 'Official DSH host version to install for acceptance (exact rc.2 target)'
         required: false
-          default: '0.3.0-rc.2'
+        default: '0.3.0-rc.2'
         type: string
       commit:
         description: 'Exact candidate commit (full SHA) to check out in both modes'
@@ -46,6 +46,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  CANDIDATE_DSH_VERSION: ${{ inputs.dsh_version }}
   CANDIDATE_COMMIT: ${{ inputs.commit }}
   ACCEPTED_SHA256: ${{ inputs.expected_sha256 }}
   ACCEPTED_RECEIPT_SHA256: ${{ inputs.expected_receipt_sha256 }}
@@ -128,7 +129,7 @@ jobs:
           # tests/dsh-runtime. Any other value is refused before the
           # expensive host install.
           $supported = @('0.3.0-rc.2')
-          $target = '${{ inputs.dsh_version }}'
+          $target = $env:CANDIDATE_DSH_VERSION
           # Use the explicit -notcontains operator: -not binds tighter than
           # -contains, so "-not $a -contains $b" would parse incorrectly.
           if ($supported -notcontains $target) { throw "unsupported dsh_version: $target (supported: $($supported -join ', '))" }
