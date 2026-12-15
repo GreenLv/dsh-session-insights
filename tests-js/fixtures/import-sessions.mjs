@@ -1,4 +1,4 @@
-// Official rc.5 DeepSeek chat-export import harness for D02 regression tests.
+// Official rc.2 DeepSeek chat-export import harness for D02 regression tests.
 // The conversion runs the PUBLISHED official importer sources
 // (`@deepseek-ai/dsh-deepseek-chat-import/src/importer.ts`, copied verbatim out
 // of node_modules so Node can strip types) against the official
@@ -9,7 +9,8 @@
 import { createRequire } from 'node:module'
 import { stripTypeScriptTypes } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { mkdirSync, mkdtempSync, symlinkSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'node:fs'
+import { mountSessions } from '../../scripts/dsh-session-services.mjs'
+import { openSync, closeSync, mkdirSync, mkdtempSync, symlinkSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -163,13 +164,13 @@ export async function importSyntheticExports() {
 
     const { Context } = await load('@deepseek-ai/cordis')
     const jsonl = await load('@deepseek-ai/dsh-session-persistence-jsonl')
-    const { Session } = await load('@deepseek-ai/dsh-session')
     const importer = await import(pathToFileURL(join(stage, 'src/importer.js')).href)
     const { zipSync, strToU8 } = await load('fflate')
 
     ctx = new Context()
     const sessionsRoot = join(home, 'sessions')
     await jsonl.apply(ctx, { root: sessionsRoot, compression: 'zstd' })
+    await mountSessions(ctx, load)
     const persistence = ctx.get('sessionPersistence')
     const warnings = []
     const createId = (() => { let n = 0; return () => `imported-${++n}` })()
@@ -178,17 +179,41 @@ export async function importSyntheticExports() {
 
     const workspace = { id: 'ws-import', path: workspacePath, attachSession: async () => {} }
     const signal = new AbortController().signal
-    const result = await importer.importDeepseekChatExport({
-      persistence,
-      workspaceRegistered: () => true,
-      createId,
-      warn: (message) => warnings.push(message),
-    }, {
-      archive,
-      workspace,
-      limits: { maxSessions: 1000, maxEntryBytes: 256 * 1024 * 1024, maxTitleBytes: 80 },
-      onProgress: () => {},
-    }, signal)
+    const zipPath = join(home, 'input.zip')
+    writeFileSync(zipPath, archive, {flag: 'wx'})
+    const archiveFd = openSync(zipPath, 'r')
+    // No agent loop or model is needed. Implement the importer's data
+    // ownership seam with the official storage, store and session lifecycle.
+    const agents = {
+      async createFromData(data, { mode, signal }) {
+        let detach
+        const dispose = async () => {
+          try { detach?.() } finally { await data.close() }
+        }
+        try {
+          signal.throwIfAborted()
+          const session = ctx.sessions.prepare(data, { mode })
+          await data.flush()
+          detach = ctx.sessions.enter(session)
+          ctx.sessions.announce(session)
+          return { dispose }
+        } catch (error) {
+          await dispose()
+          throw error
+        }
+      },
+    }
+    let result
+    try {
+      result = await importer.importDeepseekChatExport({
+        sessionData: ctx.sessionData, agents, workspaceRegistered: () => true,
+        createId, warn: (message) => warnings.push(message),
+      }, {
+        archiveFd, workspace,
+        limits: { maxSessions: 1000, maxEntryBytes: 256 * 1024 * 1024, maxTitleBytes: 80 },
+        onProgress: () => {},
+      }, signal)
+    } finally { closeSync(archiveFd) }
 
     const snapshots = []
     for (const id of result.sessionIds) {
@@ -252,8 +277,7 @@ export async function importSyntheticExports() {
       persistedEntryCount: readdirSync(sessionsRoot).length,
       continuedSessionId: continued,
       importerIdentity: { ...importerIdentity(), sourceDigests },
-      sessionFormatValidatedBy: 'Session.create via the official importer write path',
-      Session,
+      sessionFormatValidatedBy: 'validateSessionLog and SessionStore.prepare',
     }
   } finally {
     try { if (ctx) await ctx.fiber.dispose() }

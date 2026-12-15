@@ -24,7 +24,10 @@ function fixture(size, padding = 0) {
   const sessionQuery = {
     listSessions:async () => entries,
     observeSession:async id => ({
-      header:entries[Number(id.split('-')[1])].header, events:rows, inheritedEventCount:0,
+      header:entries[Number(id.split('-')[1])].header,
+      cursor:rows.length - 1,
+      data:{cursor:rows.length - 1, async readEvents(from, to) { return rows.slice(from, to) }},
+      inheritedEventCount:0,
       [Symbol.dispose]() { released++ },
     }),
   }

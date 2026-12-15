@@ -1,3 +1,4 @@
+import {mountSessions, enterFixture} from './dsh-session-services.mjs'
 import {createRequire} from 'node:module'
 import {pathToFileURL} from 'node:url'
 import {resolve,join} from 'node:path'
@@ -35,9 +36,12 @@ for(const [label,mutate,expected] of cases){const copy=structuredClone(rows);mut
 // call (one event returned) and adds the array overload (upstream guide
 // docs/upgrade-guide/v0.2.2-rc.1/session-append-overloads): single stays
 // single, arrays commit in order and return the committed events.
-const {Session}=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session')).href)
-{
-  const probe=Session.create('append-overload-probe')
+const load=async name=>import(pathToFileURL(require.resolve(name)).href)
+const {Context}=await load('@deepseek-ai/cordis')
+const ctx=new Context()
+try {
+  await mountSessions(ctx,load)
+  const probe=await enterFixture(ctx,{...rows[0],id:'append-overload-probe'})
   const single=probe.append('turn/start',{turn:1})
   assert.equal(typeof single.seq,'number','single append must return one committed event')
   assert.equal(single.type,'turn/start')
@@ -50,5 +54,5 @@ const {Session}=await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-ses
   assert.equal(batch.length,3)
   assert.deepEqual(batch.map(e=>e.type),['step/start','step/end','turn/end'])
   assert.deepEqual(batch.map(e=>e.seq),[single.seq+1,single.seq+2,single.seq+3],'batch commit must keep order and contiguous seq')
-}
+} finally {await ctx.fiber.dispose()}
 console.log(JSON.stringify({status:'pass',scope:'official target strict catalog',targetVersion:expectedVersion,positiveEvents:10,negativeCases:cases.map(c=>c[0]),knownEvents:KNOWN_SESSION_EVENT_TYPES.size}))

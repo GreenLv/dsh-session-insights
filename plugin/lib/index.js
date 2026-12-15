@@ -145,6 +145,7 @@ function normalizeOptions(input = {}) {
 function matchesProject(cwd, project) {
   // Both sides are canonical keys already (header cwd is absolute; the entry
   // canonicalized the request once), so no process-cwd resolution happens here.
+  if (!cwd) return false
   const key = normalizeProjectKey(String(cwd || ''))
   const root = String(project)
   if (root === '/') return key.startsWith('/')
@@ -179,6 +180,11 @@ async function collectSnapshots(ctx, options, signal, limits = profileLimits()) 
     if (snapshots.length >= limits.maxSessions)
       throw new Error(`Session count bound exceeded: at least ${snapshots.length + 1} candidates, maxSessions=${limits.maxSessions}; ${bytes} bytes collected. Adjust profile limits, reduce --days or filter --project.`)
     const observation = await ctx.sessionQuery.observeSession(header.id, {signal, projectionMode: 'none'})
+    // The cursor is fixed when the observation is acquired. Reading through
+    // `(0, cursor + 1)` is a bounded snapshot: records appended while the
+    // asynchronous read is in flight cannot leak into this selection.
+    if (typeof observation?.[Symbol.dispose] !== 'function')
+      throw new Error('session observation does not expose a paired release')
     let snapshot
     try {
       cancelled(signal)
@@ -186,14 +192,46 @@ async function collectSnapshots(ctx, options, signal, limits = profileLimits()) 
       if (!Number.isFinite(observation.header.createdAt) || observation.header.createdAt < cutoff ||
           observation.header.createdAt > options.now ||
           (options.project && !matchesProject(observation.header.cwd, options.project))) continue
-      const borrowed = {session: observation.header, events: observation.events,
-        inheritedEventCount: observation.inheritedEventCount}
+      const data = observation.data
+      if (!data || typeof data.readEvents !== 'function')
+        throw new Error('session observation does not expose a bounded event reader')
+      const {cursor} = observation
+      if (!Number.isSafeInteger(cursor) || cursor < -1 || cursor === Number.MAX_SAFE_INTEGER)
+        throw new Error('session observation did not expose a fixed event cursor')
+      // Keep the lease until the borrowed reader settles, including on abort.
+      const events = await data.readEvents(0, cursor + 1)
+      cancelled(signal)
+      if (!Array.isArray(events))
+        throw new Error('session event read returned an invalid result')
+      if (events.length !== cursor + 1)
+        throw new Error(`session event read length mismatch: expected ${cursor + 1}, got ${events.length}`)
+      for (const [index, event] of events.entries()) {
+        if (!event || typeof event !== 'object' || event.seq !== index)
+          throw new Error(`invalid V4 event sequence at ${index}`)
+      }
+      const inheritedEventCount = observation.inheritedEventCount ?? 0
+      if (!Number.isSafeInteger(inheritedEventCount) || inheritedEventCount < 0 ||
+          inheritedEventCount > events.length)
+        throw new Error('V4 inherited cut disagrees with observation boundary')
+      let marker = 0
+      for (const [index, event] of events.entries())
+        if (event.type === 'session/end-seed' && event.data?.inherited === true) marker = index
+      if (marker !== inheritedEventCount ||
+          (inheritedEventCount > 0 && observation.header.isSeeded !== true))
+        throw new Error('V4 inherited cut disagrees with marker')
+      if (observation.header.id !== header.id) throw new Error('session identity changed; retry analysis')
+      if (!Number.isFinite(observation.header.createdAt) || observation.header.createdAt < cutoff ||
+          observation.header.createdAt > options.now ||
+          (options.project && !matchesProject(observation.header.cwd, options.project))) continue
+      const borrowed = {session: observation.header, events,
+        inheritedEventCount}
       // The query API materializes a session before returning its lease. Check
       // its serialized size before making a detached copy or sending a Worker.
       const selectedBytes = Buffer.byteLength(JSON.stringify(borrowed))
       if (selectedBytes > limits.maxInputMiB * MiB - bytes)
         throw new Error(`Cumulative input bound exceeded at session ${snapshots.length + 1}: at least ${bytes + selectedBytes} bytes (${((bytes + selectedBytes) / MiB).toFixed(3)} MiB, last +${selectedBytes} bytes), maxInputMiB=${limits.maxInputMiB}. Adjust profile limits, reduce --days or filter --project.`)
       snapshot = structuredClone(borrowed)
+      cancelled(signal)
       bytes += selectedBytes
     } finally {
       observation[Symbol.dispose]()

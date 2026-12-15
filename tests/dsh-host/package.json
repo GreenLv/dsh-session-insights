@@ -1,8 +1,14 @@
 {
   "description": "Full official DSH host tree for admission verification (test-only; not a plugin dependency). Keep versions in lockstep with tests/dsh-runtime via the CI mapping.",
   "dependencies": {
-    "@deepseek-ai/dsh": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-app-boot": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-deepseek-chat-import": "0.2.2-rc.5"
+    "@deepseek-ai/dsh": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-app-boot": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-deepseek-chat-import": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-session-data": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-session-data-persisted": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-session-query-sqlite": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-session-store": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-tool-registry-native": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-tool-registry-ptc": "0.3.0-rc.2"
   }
 }

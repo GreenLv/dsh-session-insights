@@ -36,7 +36,7 @@ from .v4 import IDENTITY, validate_records
 
 SCHEMA_VERSION = 1
 SCHEMA_ID = "dsh-session-insights/1"
-ANALYZER_VERSION = "0.9.0-v4-dsh022rc5.2"
+ANALYZER_VERSION = "0.10.0-v4-dsh030rc2.1"
 FAILURE_RULE_VERSION = "5.1.0"
 # Bumped whenever the selected log generation or the parse rules that feed a
 # cached session change, so a stale cache cannot mask a generation upgrade.
@@ -48,7 +48,10 @@ FAILURE_RULE_VERSION = "5.1.0"
 # 12: 0.8.2 retargeted the input contract to DSH 0.2.2-rc.3 (v4-dsh022rc3.1).
 # 13: 0.8.3 targets rc.5 and only explicitly completed turns count as complete.
 # 14: bounded per-session tool activity and behavior hints.
-DETERMINISTIC_CACHE_VERSION = 14
+# 15: 0.10.0 targets DSH 0.3.0-rc.2: action-card and workspace-root records,
+#     workspace transitions, duplicate snapshot handling and
+#     message validation change cached session content.
+DETERMINISTIC_CACHE_VERSION = 15
 ROLE_NAMES = ("root_task", "task_subagent", "action_reviewer", "unknown_system_rollout")
 
 # Session-log generations understood by this reader. Native V3 is the current
@@ -148,12 +151,20 @@ DSH_V4_EXT_RECORD_TYPES = {
 # official rc.2 catalog exactly — there is no dual-host union or per-version
 # subset exemption: unknown required events keep the explicit rejection.
 DSH_RC2_RECORD_TYPES = {"team/mode"}
+# Host 0.3.0-rc.2 keeps format V4 and adds non-surface interaction records:
+# action-card decisions are user-interface state (never approval, execution or
+# completion), and workspace-root/change records the local workspace root. Neither introduces a public metric.
+DSH_030RC2_RECORD_TYPES = {
+    "action-cards/decision",
+    "workspace-root/change",
+}
 DSH_KNOWN_RECORD_TYPES = (
     DSH_BASE_RECORD_TYPES
     | DSH_V3_RECORD_TYPES
     | DSH_V4_RECORD_TYPES
     | DSH_V4_EXT_RECORD_TYPES
     | DSH_RC2_RECORD_TYPES
+    | DSH_030RC2_RECORD_TYPES
 )
 
 # The four message-producing event types. Only these may carry `surfaceOp`,
@@ -525,7 +536,7 @@ def matches_dsh_project(cwd: str | None, workspace_key: str | None, requested: s
     for actual in actuals:
         if matches_project(actual, requested):
             return True
-    if workspace_key and dsh_project_key(requested).casefold() == workspace_key.casefold():
+    if not cwd and workspace_key and dsh_project_key(requested).casefold() == workspace_key.casefold():
         return True
     return False
 
@@ -2599,6 +2610,7 @@ def new_dsh_session(
         "key": cwd_path_key(cwd),
         "label": cwd_label(cwd),
         "inherited": False,
+        "restorable": False,
     }]
     session["working_directory_changes"] = 0
     # Integrity anomalies are counted rather than hidden; only structurally
@@ -2755,7 +2767,13 @@ def settle_job(session: dict[str, Any], data: dict[str, Any]) -> None:
     )
 
 
-def record_working_directory(session: dict[str, Any], data: dict[str, Any], seq: int | None) -> None:
+def record_working_directory(
+    session: dict[str, Any],
+    data: dict[str, Any],
+    seq: int | None,
+    *,
+    new_event: bool = False,
+) -> None:
     cwd = data.get("cwd")
     if not isinstance(cwd, str) or not cwd.strip():
         session["cwd_anomalies"]["invalid"] += 1
@@ -2763,10 +2781,15 @@ def record_working_directory(session: dict[str, Any], data: dict[str, Any], seq:
     key = cwd_path_key(cwd)
     if not key.startswith("/") and not re.match(r"^[A-Za-z]:/", key) and not key.startswith("//"):
         session["cwd_anomalies"]["relative"] += 1
-    previous = session["cwd_segments"][-1]["key"]
+    previous_segment = session["cwd_segments"][-1]
+    previous = previous_segment["key"]
     if key == previous:
-        # The host suppresses a change to the current directory; seeing one
-        # means a foreign writer or corruption.
+        if new_event or previous_segment.get("restorable"):
+            if new_event and not previous_segment["inherited"]:
+                previous_segment["restorable"] = True
+            return
+        # Legacy events suppressed a change to the current directory; seeing
+        # one means a foreign writer or corruption in the old projection.
         session["cwd_anomalies"]["duplicate"] += 1
     session["working_directory_changes"] += 1
     session["cwd_segments"].append({
@@ -2774,6 +2797,7 @@ def record_working_directory(session: dict[str, Any], data: dict[str, Any], seq:
         "key": key,
         "label": cwd_label(cwd),
         "inherited": False,
+        "restorable": bool(new_event),
     })
 
 
@@ -2891,8 +2915,14 @@ def process_dsh_record(
     if record_type == "job/settled":
         settle_job(session, data)
         return
-    if record_type == "working-directory/change":
-        record_working_directory(session, data, seq)
+    if record_type in {"working-directory/change", "workspace-root/change"}:
+        new_event = record_type == "workspace-root/change"
+        record_working_directory(session, data, seq, new_event=new_event)
+        return
+    if record_type == "action-cards/decision":
+        # UI card decisions are interaction state, never tool approval,
+        # execution or task completion. Their payload is intentionally ignored:
+        # no public metric, no semantic evidence and no forged success signal.
         return
     if record_type == "user/message":
         if not dsh_user_message_is_human(data):
@@ -3333,10 +3363,22 @@ def finalize_working_directory(session: dict[str, Any]) -> None:
     session["cwd_changes_inherited"] = sum(1 for segment in segments if segment["inherited"])
     session["cwd_changes"] = max(0, session["working_directory_changes"] - session["cwd_changes_inherited"])
     session["cwd_origin_label"] = segments[0]["label"] if segments else "unknown"
-    session["cwd_effective_at_cut"] = next(
-        (segment["label"] for segment in reversed(segments) if segment["inherited"]),
-        session["cwd_origin_label"],
-    )
+    if any(segment.get("restorable") for segment in segments):
+        # Legacy working-directory/change records keep their historical
+        # trajectory, but only rc.2 host-aware records can establish the
+        # restored directory for a newer host.
+        session["cwd_effective_at_cut"] = next(
+            (
+                segment["label"] for segment in reversed(segments)
+                if segment["inherited"] and segment.get("restorable")
+            ),
+            session["cwd_origin_label"],
+        )
+    else:
+        session["cwd_effective_at_cut"] = next(
+            (segment["label"] for segment in reversed(segments) if segment["inherited"]),
+            session["cwd_origin_label"],
+        )
     session["cwd_own_labels"] = own
     session["cwd_inherited_labels"] = inherited
     session["cwd_platform_forms"] = Counter(cwd_platform_form(segment["key"]) for segment in segments)
@@ -3492,6 +3534,10 @@ def parse_dsh_session_records(
             # user intent, task-completion evidence or model context.
             if record_type.startswith("plugin:"):
                 coverage.setdefault("plugin_records", Counter())[public_category(record_type, config, "plugin")] += 1
+            elif record.get("ignorable") is True:
+                # Forward-compatible extension explicitly marked ignorable by
+                # the producer: skip without counting it as malformed/unknown.
+                continue
             else:
                 # Unknown types are free strings; only their redacted form is
                 # public (matching the Node projection), never the raw value.
@@ -3552,7 +3598,7 @@ def parse_dsh_session_records(
             session["observed_end"] = max(session["observed_end"], record_timestamp)
         apply_dsh_surface_shadow(session, record, coverage)
         if record_seq is not None and record_seq < inherited_cut:
-            if record_type in {"tool/call", "tool/ptc-dispatch-start", "tool/ptc-dispatch", "approval/asked", "approval/decided", "job/registered", "job/settled", "working-directory/change"}:
+            if record_type in {"tool/call", "tool/ptc-dispatch-start", "tool/ptc-dispatch", "approval/asked", "approval/decided", "job/registered", "job/settled", "working-directory/change", "workspace-root/change"}:
                 process_dsh_record(prefix_state, record_type, data, config, record_timestamp, seq=record_seq)
             continue
         if not prefix_transferred and prefix_state is not None:
@@ -4562,6 +4608,7 @@ def build_report(
                 sessions.append(parsed)
     else:
         coverage["deterministic_cache"]["enabled"] = False
+        seen_snapshots: dict[str, dict[str, Any]] = {}
         for index, snapshot in enumerate(snapshots):
             if not isinstance(snapshot, dict):
                 coverage["malformed_lines"] += 1
@@ -4572,6 +4619,12 @@ def build_report(
                 coverage["malformed_lines"] += 1
                 continue
             session_id = str(header.get("id") or f"stream-{index:06d}")
+            if header.get("id"):
+                if session_id in seen_snapshots:
+                    if snapshot != seen_snapshots[session_id]:
+                        raise ValueError("conflicting V4 session identity")
+                    continue
+                seen_snapshots[session_id] = snapshot
             synthetic_path = sessions_root / "session-query" / session_id / "session.v4.jsonl"
             records = [{"type": "session", **header}]
             records.extend(events)

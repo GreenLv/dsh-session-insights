@@ -55,13 +55,14 @@ test('service context is disposed if initialization fails before the session tre
     writeFileSync(join(fakeRuntime,'package.json'),'{}')
     mkdirSync(join(root,'scripts'),{recursive:true})
     cpSync(resolve('scripts/dsh-services.mjs'),join(root,'scripts/dsh-services.mjs'))
+    cpSync(resolve('scripts/dsh-session-services.mjs'),join(root,'scripts/dsh-session-services.mjs'))
     cpSync(resolve('scripts/acceptance_cleanup.mjs'),join(root,'scripts/acceptance_cleanup.mjs'))
     cpSync(resolve('plugin'),join(root,'plugin'),{recursive:true})
     mkdirSync(join(root,'tests/fixtures'),{recursive:true})
     cpSync(resolve('tests/fixtures/synthetic-session.jsonl'),join(root,'tests/fixtures/synthetic-session.jsonl'))
     const fake={
-      cordis:"import {writeFileSync} from 'node:fs'; export class Context {constructor(){this.fiber={dispose:async()=>{writeFileSync(process.env.DSI_SYNTHETIC_DISPOSE_MARKER,'disposed');if(process.env.DSI_SYNTHETIC_DISPOSE_FAIL)throw new Error('synthetic disposal failure')}}}}",
-      'dsh-session':"export class SessionStore {constructor(){throw new Error('synthetic early failure')}}; export class Session {}",
+      cordis:"import {writeFileSync} from 'node:fs'; export class Context {get(){return undefined} plugin(){throw new Error('synthetic early failure')} constructor(){this.fiber={dispose:async()=>{writeFileSync(process.env.DSI_SYNTHETIC_DISPOSE_MARKER,'disposed');if(process.env.DSI_SYNTHETIC_DISPOSE_FAIL)throw new Error('synthetic disposal failure')}}}}",
+      'dsh-session-data-persisted':'export default class Data {}',
       'dsh-session-query':'export class SessionQueryEngine {}',
       'dsh-commands':'export class CommandRuntime {}',
       'dsh-tools':'export class ToolRuntime {}',

@@ -1,3 +1,4 @@
+import {mountSessions, mountTools} from '../scripts/dsh-session-services.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, writeFile, mkdir, mkdtemp, rm, readdir, open } from 'node:fs/promises'
@@ -28,20 +29,12 @@ async function bootScene() {
   process.env.DSH_HOME = home
   const { Context } = await load('@deepseek-ai/cordis')
   const jsonl = await load('@deepseek-ai/dsh-session-persistence-jsonl')
-  const { SessionStore } = await load('@deepseek-ai/dsh-session')
-  const { SessionQueryEngine } = await load('@deepseek-ai/dsh-session-query')
-  const { SystemPrompt } = await load('@deepseek-ai/dsh-system-prompt')
-  const { CommandRuntime } = await load('@deepseek-ai/dsh-commands')
-  const { ToolRuntime } = await load('@deepseek-ai/dsh-tools')
   const pluginModule = await import(pathToFileURL(join(REPO, 'plugin/lib/index.js')).href)
   const ctx = new Context()
   const sessionsRoot = join(home, 'sessions')
   await jsonl.apply(ctx, { root: sessionsRoot, compression: 'zstd' })
-  new SessionStore(ctx)
-  new SessionQueryEngine(ctx)
-  new SystemPrompt(ctx, {})
-  new CommandRuntime(ctx)
-  new ToolRuntime(ctx, {})
+  await mountSessions(ctx, load)
+  await mountTools(ctx, load)
   ctx.plugin(pluginModule)
   await new Promise((r) => setImmediate(r))
   const persist = async (id, cwd, eventCount = 6) => {

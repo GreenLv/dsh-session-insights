@@ -2,6 +2,7 @@
 // Portable installed-artifact gate. Uses real target Session/query and tool
 // services with populated synthetic input. Full profile boot, JSONL persistence
 // and model roundtrips require separate native-host gates.
+import {mountSessions, mountTools, enterFixture} from './dsh-session-services.mjs'
 import {createRequire} from 'node:module'
 import {pathToFileURL,fileURLToPath} from 'node:url'
 import {resolve, join, dirname, basename} from 'node:path'
@@ -156,16 +157,12 @@ async function main() {
     })
     const req = createRequire(join(options.runtime, 'package.json')), load = name => import(pathToFileURL(req.resolve(name)).href)
     const {Context} = await load('@deepseek-ai/cordis')
-    const {SessionStore} = await load('@deepseek-ai/dsh-session')
-    const {SessionQueryEngine} = await load('@deepseek-ai/dsh-session-query')
-    const {CommandRuntime} = await load('@deepseek-ai/dsh-commands')
-    const {ToolRuntime} = await load('@deepseek-ai/dsh-tools')
-    const {SystemPrompt} = await load('@deepseek-ai/dsh-system-prompt')
     const {sessionFormatCatalog} = await load('@deepseek-ai/dsh-session-format-catalog')
     const plugin = await import(pathToFileURL(join(loaded, 'plugin/lib/index.js')).href)
     const {Store} = await import(pathToFileURL(join(loaded, 'plugin/lib/storage.js')).href)
-    ctx = new Context(); const sessions = new SessionStore(ctx)
-    new SessionQueryEngine(ctx); new SystemPrompt(ctx, {}); new CommandRuntime(ctx); new ToolRuntime(ctx, {})
+    ctx = new Context()
+    await mountSessions(ctx, load)
+    await mountTools(ctx, load)
     handle = ctx.plugin(plugin); await new Promise(r => setImmediate(r))
     await gate('load_and_register', async () => {
       assert.ok(TOOLS.every(name => ctx.tools.get(name))); assert.ok(ctx.commands.find(undefined, 'session-insights'))
@@ -180,7 +177,7 @@ async function main() {
       const restore = sessionFormatCatalog.createRestore(rows[0], {recovery: 'strict', validation: 'current'})
       for (const row of rows.slice(1)) restore.decodeRow(row)
       const restored = restore.finish()
-      return sessions.create(id, {seed: restored.events, meta: restored.header, inheritedEventCount: restored.inheritedEventCount})
+      return enterFixture(ctx, restored.header, restored.events, restored.inheritedEventCount)
     }
     await fixture('recovery-mixed-group', 'acceptance-target', project)
     await fixture('optional-isError', 'acceptance-unrelated', unrelatedProject)

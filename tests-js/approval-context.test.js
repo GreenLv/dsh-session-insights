@@ -1,6 +1,7 @@
 // Production plugin loaded through real Cordis sibling-service contexts.
 // Controlled approval decisions exercise lookup and ownership; the separate
 // native approval scene verifies the official ApprovalService audit/persistence.
+import {mountSessions, mountTools} from '../scripts/dsh-session-services.mjs'
 import {pathToFileURL} from 'node:url'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -15,18 +16,12 @@ const load=async name=>import(pathToFileURL(require.resolve(name)).href)
 for(const name of ['@deepseek-ai/dsh-system-prompt','@deepseek-ai/dsh-tools','@deepseek-ai/dsh-commands'])assertTargetPackage(name)
 const plugin=await loadTargetPlugin()
 const {Context}=await load('@deepseek-ai/cordis')
-const {SystemPrompt}=await load('@deepseek-ai/dsh-system-prompt')
-const {ToolRuntime}=await load('@deepseek-ai/dsh-tools')
-const {CommandRuntime}=await load('@deepseek-ai/dsh-commands')
-
 async function scene(run) {
   const home=mkdtempSync(join(tmpdir(),'dsi-approval-context-')),saved=process.env.DSH_HOME
   process.env.DSH_HOME=home
   const ctx=new Context()
-  new SystemPrompt(ctx,{})
-  new ToolRuntime(ctx)
-  new CommandRuntime(ctx)
-  ctx.provide('sessionQuery',{})
+  await mountSessions(ctx, load)
+  await mountTools(ctx, load)
   const store=new Store(),create=()=>{const target=store.create();store.write(target,'report.json',{synthetic:true});return target}
   try { await run({ctx,create,tool:()=>ctx.tools.get('session_insights_cleanup')}) }
   finally {await ctx.fiber.dispose();if(saved===undefined)delete process.env.DSH_HOME;else process.env.DSH_HOME=saved;rmSync(home,{recursive:true,force:true})}
@@ -40,7 +35,7 @@ const exec=(callId='synthetic-call')=>({agent:{synthetic:true},callId,signal:new
 
 test('G2 Cordis: optional service absent, late sibling, removal and plugin reload',()=>scene(async({ctx,create,tool})=>{
   const first=ctx.plugin(plugin);await first
-  assert.equal(ctx.tools.schemas().length,7)
+  assert.equal(ctx.tools.getAll().length,7)
   assert.equal(ctx.get('approval'),undefined)
   const target=create(),before=readFileSync(join(target,'report.json'),'utf8')
   assert.equal(JSON.parse((await tool().execute({workdir:target},exec())).text).deleted,false)

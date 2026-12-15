@@ -8,8 +8,9 @@
 // consumers, never silently accepted.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {classifySettledBatch, foreignSetRefusalProblem, readSuccessfulToolValue,
-  readDsiPrepareValue, readPtcProgramResult, selfTestVerdict} from '../scripts/dsh-executor-consumers.mjs'
+import {classifySettledBatch, foreignSetRefusalProblem, unknownToolRefusalProblem,
+  registryUnavailableProblem, readSuccessfulToolValue, readDsiPrepareValue,
+  readPtcProgramResult, selfTestVerdict} from '../scripts/dsh-executor-consumers.mjs'
 
 // Live canonical success values are distinct from model-facing content.
 // Windows partial enforcement, runtime logs and denial guidance can all add
@@ -20,7 +21,9 @@ const sandbox = {mode: 'workspace-write', enforcement: 'partial', denied: false}
 const canonicalBatch = (callId, value, content = [{type: 'text', text: 'presentation'}]) => ({
   results: [{callId, result: {isError: false, value, content}}],
 })
-const ptcValue = (overrides = {}) => ({logs: [], sandbox, result: {prepared: prepareValue}, ...overrides})
+const payload = program => 'DSI:' + JSON.stringify(program)
+const ptcValue = ({logs = [], result = {prepared: prepareValue}, ...overrides} = {}) =>
+  ({logs: [...logs, payload(result)], sandbox, ...overrides})
 
 test('native prepare consumes canonical value regardless of its presentation', () => {
   const presentations = [
@@ -58,7 +61,7 @@ test('Windows rc.1 observed partial footer leaves the canonical prepared value i
   // formatted program result followed by this exact partial-enforcement line.
   // The workdir is synthetic; the outer and nested value structure is retained.
   const value = ptcValue()
-  const displayed = JSON.stringify(value.result, null, 2)+'\nFile sandbox enforcement is partial on this host.'
+  const displayed = JSON.stringify({prepared: prepareValue}, null, 2)+'\nFile sandbox enforcement is partial on this host.'
   const batch = canonicalBatch('ptc', value, [{type: 'text', text: displayed}])
   assert.equal(batch.results[0].result.content.length, 1)
   assert.equal(Object.hasOwn(batch.results[0].result, 'structuredContent'), false)
@@ -71,7 +74,7 @@ test('Windows rc.1 observed partial footer leaves the canonical prepared value i
 test('PTC intentionally denied boundary consumes program facts and preserves sandbox facts', () => {
   const program = {inside: 'written', outside: {status: 'refused', code: 'EACCES', path: 'C:\\isolated home\\outside'}}
   for (const denied of [false, true]) {
-    const value = {logs: ['diagnostic log'], sandbox: {...sandbox, denied}, result: program}
+    const value = ptcValue({logs: ['diagnostic log'], sandbox: {...sandbox, denied}, result: program})
     const presentation = [{type: 'text', text: '{"inside":"forged"}\nFile sandbox enforcement is partial on this host.\nThe sandbox denied an operation.'}]
     const decoded = readPtcProgramResult(canonicalBatch('fs', value, presentation), 'fs',
       {requireWorkspaceWrite: true, allowDenied: true})
@@ -79,7 +82,7 @@ test('PTC intentionally denied boundary consumes program facts and preserves san
     assert.equal(decoded.sandbox.denied, denied)
     assert.equal(decoded.sandbox.enforcement, 'partial')
   }
-  const unexpected = {logs: [], sandbox: {...sandbox, denied: true}, result: program}
+  const unexpected = ptcValue({sandbox: {...sandbox, denied: true}, result: program})
   assert.throws(() => readPtcProgramResult(canonicalBatch('fs', unexpected), 'fs',
     {requireWorkspaceWrite: true}), /unexpected sandbox denial/)
 })
@@ -117,6 +120,8 @@ test('DSI prepare accepts one whole JSON object and refuses malformed, tailed or
 
 test('PTC consumer rejects missing or malformed canonical program and log shapes', () => {
   const invalid = [null, 'rendered only', {}, {logs: null, result: {}},
+    {logs: [payload({}), payload({})]}, {logs: ['DSI:{']}, {logs: ['DSI:null']},
+    {logs: [payload({})], outputTruncated:true}, {logs: [payload({})], result:{}},
     {logs: [3], result: {}}, {logs: [], result: null}, {logs: [], result: []},
     {logs: [], result: 'rendered object'}, {logs: []}, {logs: [], result: {}, extra: true}]
   for (const value of invalid)
@@ -128,7 +133,7 @@ test('PTC consumer rejects missing or malformed canonical program and log shapes
 test('PTC consumer validates sandbox facts and the real Agent workspace policy', () => {
   // Sandbox is optional in the general official value schema, but required
   // with reported enforcement for this runner's confined Agent checks.
-  assert.equal(readPtcProgramResult(canonicalBatch('ptc', {logs: [], result: {prepared: prepareValue}}), 'ptc').sandbox, null)
+  assert.equal(readPtcProgramResult(canonicalBatch('ptc', {logs: [payload({prepared: prepareValue})]}), 'ptc').sandbox, null)
   const invalid = [undefined, null, {}, {mode: 'wrong', denied: false, enforcement: 'partial'},
     {mode: 'workspace-write', denied: 'false', enforcement: 'partial'},
     {mode: 'workspace-write', denied: false, enforcement: 'unknown'},
@@ -161,7 +166,7 @@ test('the awaited cancellation batch classifies as ABORTED for the cancelled cal
   assert.match(c.classification, /ABORTED/)
 })
 
-test('the awaited dispose batch classifies as CODE_RUN_FAILED for the disposed call', () => {
+test('the awaited error batch preserves an official failure code for its call', () => {
   const c = classifySettledBatch(errorBatch('dsi-mid-dispose-1', 'CODE_RUN_FAILED',
     'code run failed (abort): PTC tool executor disposed\nFile sandbox: workspace-write; enforcement: full.'))
   assert.equal(c.shape, 'error-result')
@@ -193,7 +198,7 @@ test('the consumer rejects a timeout, an unrelated rejection and malformed paylo
   }
 })
 
-// --- foreignSetRefusalProblem ----------------------------------------------
+// --- unknownToolRefusalProblem / foreignSetRefusalProblem ------------------
 
 const unknownToolBatch = (callId) => ({
   results: [{callId, result: {isError: true,
@@ -201,15 +206,15 @@ const unknownToolBatch = (callId) => ({
       info: {name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL'}}}}],
 })
 
-test('a proper scope-mismatch refusal (unknown tool for this set) holds', () => {
+test('a proper undeclared/root refusal (unknown tool for this step) holds', () => {
   assert.equal(foreignSetRefusalProblem(unknownToolBatch('dsi-foreign-b-1'), 'dsi-foreign-b-1'), null)
+  assert.equal(unknownToolRefusalProblem(unknownToolBatch('dsi-direct-a-1'), 'dsi-direct-a-1'), null)
 })
 
 test('negative control: the refusal assertion flags a legitimate-owner success', () => {
-  // The review's exact complaint: with the previous run_code negative, the
-  // refusal held even for a legitimately-owned set. The consumer must flag a
-  // success as NOT a refusal — that is what makes the runner's isolation
-  // assertion meaningful when the foreign set is swapped back to a legal one.
+  // The refusal assertion must flag a legitimate success as NOT a refusal —
+  // that is what keeps root/declaration isolation checks meaningful when a
+  // call is made on the root where the name is actually declared.
   const problem = foreignSetRefusalProblem(successBatch('dsi-own-b-1'), 'dsi-own-b-1')
   assert.ok(problem !== null)
   assert.match(problem, /not an error result/)
@@ -225,6 +230,34 @@ test('the refusal assertion rejects unrelated errors and shape drift', () => {
   for (const malformed of [{}, {results: []}]) {
     assert.ok(foreignSetRefusalProblem(malformed, 'x') !== null)
   }
+})
+
+// --- registryUnavailableProblem --------------------------------------------
+
+test('an unloaded-root refusal is accepted as rejection or exact error-result', () => {
+  const rejection = Object.assign(new Error('no tool registry root is selected'),
+    {code: 'TOOL_REGISTRY_UNAVAILABLE'})
+  assert.equal(registryUnavailableProblem({rejection}, 'unused'), null)
+  assert.equal(registryUnavailableProblem({results: [{callId: 'after-unload-1',
+    result: {isError: true, error: {message: 'registry unavailable',
+      info: {code: 'TOOL_REGISTRY_UNAVAILABLE'}}}}]}, 'after-unload-1'), null)
+  const infoOnly = Object.assign(new Error('registry root unloaded'),
+    {info: {code: 'TOOL_REGISTRY_UNAVAILABLE'}})
+  assert.equal(registryUnavailableProblem({rejection: infoOnly}, 'unused'), null)
+})
+
+test('negative control: registry-unavailable consumer flags success, wrong code and wrong call', () => {
+  assert.match(registryUnavailableProblem({results: [{callId: 'c1',
+    result: {isError: false, value: {text: 'ok'}}}]}, 'c1'), /not an error result/)
+  assert.match(registryUnavailableProblem({results: [{callId: 'c1',
+    result: {isError: true, error: {message: 'bad', info: {code: 'UNKNOWN_TOOL'}}}}]}, 'c1'),
+    /unexpected refusal code/)
+  assert.match(registryUnavailableProblem({results: [{callId: 'other',
+    result: {isError: true, error: {message: 'root', info: {code: 'TOOL_REGISTRY_UNAVAILABLE'}}}}]},
+    'c1'), /callId mismatch/)
+  assert.match(registryUnavailableProblem({rejection: new Error('unrelated failure')}, 'c1'),
+    /unexpected rejection code/)
+  assert.match(registryUnavailableProblem({timeout: true}, 'c1'), /timed out/)
 })
 
 // --- selfTestVerdict --------------------------------------------------------

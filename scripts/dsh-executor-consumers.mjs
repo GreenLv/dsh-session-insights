@@ -65,7 +65,7 @@ export function readDsiPrepareValue(value) {
 export function readPtcProgramResult(batch, expectedCallId,
   {requireWorkspaceWrite = false, allowDenied = false} = {}) {
   const value = readSuccessfulToolValue(batch, expectedCallId)
-  if (!isRecord(value) || Object.keys(value).some(key => !['logs','sandbox','result'].includes(key))
+  if (!isRecord(value) || Object.keys(value).some(key => !['logs','sandbox'].includes(key))
     || !Object.hasOwn(value, 'logs') || !Array.isArray(value.logs)
     || !value.logs.every(item => typeof item === 'string'))
     throw new TypeError('PTC value must contain a logs string array')
@@ -85,9 +85,11 @@ export function readPtcProgramResult(batch, expectedCallId,
   if (requireWorkspaceWrite && (!sandbox || sandbox.mode !== 'workspace-write'
     || !['full','partial'].includes(sandbox.enforcement)))
     throw new TypeError('PTC must report workspace-write and its enforcement')
-  if (!Object.hasOwn(value, 'result') || !isRecord(value.result))
-    throw new TypeError('PTC value must contain an object result')
-  return {program: value.result, sandbox: sandbox ?? null, logs: value.logs}
+  const payloads = value.logs.filter(line => line.startsWith('DSI:'))
+  if (payloads.length !== 1) throw new TypeError('PTC must emit exactly one DSI payload: '+JSON.stringify(value.logs).slice(0,100))
+  const program = JSON.parse(payloads[0].slice(4))
+  if (!isRecord(program)) throw new TypeError('PTC value must contain an object result')
+  return {program, sandbox: sandbox ?? null, logs: value.logs}
 }
 
 export function classifySettledBatch(settled) {
@@ -113,12 +115,12 @@ export function classifySettledBatch(settled) {
     classification: `${code}|${result.error?.message ?? ''}`}
 }
 
-// R3-ISOLATION: a cross-scope refusal is only attributed to toolSet ownership
-// when the batch is an error result for the exact call and the refusal is the
-// registry's unknown-tool outcome — i.e. the tool disappeared from view
-// because the set does not belong to this scope. Any other shape is a
-// problem, never an automatic pass.
-export function foreignSetRefusalProblem(batch, expectedCallId) {
+// R3-ISOLATION: a declaration/root refusal is only attributed to the selected
+// registry when the batch is an error result for the exact call and the
+// refusal is the registry's unknown-tool outcome — i.e. the name was not in
+// the captured ToolStep declarations or the selected root's surface. Any
+// other shape is a problem, never an automatic pass.
+export function unknownToolRefusalProblem(batch, expectedCallId) {
   const rows = batch?.results
   if (!Array.isArray(rows) || rows.length === 0)
     return 'missing result rows'
@@ -130,6 +132,42 @@ export function foreignSetRefusalProblem(batch, expectedCallId) {
     return 'not an error result: the tool ran or the batch is malformed'
   const code = result.error?.info?.code ?? result.error?.code ?? ''
   if (code !== 'UNKNOWN_TOOL')
+    return 'unexpected refusal code: ' + (code || '(none)')
+  return null
+}
+// Kept as a compatibility alias for callers of the previous executor-contract
+// consumer name: the judgment itself is unchanged (UNKNOWN_TOOL for the exact
+// call), only the ownership model moved from toolSet to captured ToolStep and
+// selected root registry.
+export const foreignSetRefusalProblem = unknownToolRefusalProblem
+
+// Root removal/unavailability is a distinct official refusal: an already
+// accepted batch may settle under its original root, but a NEW call after the
+// selected root was unloaded must surface TOOL_REGISTRY_UNAVAILABLE — either
+// as an execute() rejection or as the exact error-result row.
+export function registryUnavailableProblem(settled, expectedCallId) {
+  if (settled && settled.timeout === true)
+    return 'timed out waiting for TOOL_REGISTRY_UNAVAILABLE'
+  if (settled && settled.rejection !== undefined) {
+    const rejection = settled.rejection
+    const code = String(rejection?.code ?? rejection?.info?.code
+      ?? rejection?.error?.info?.code ?? rejection?.error?.code ?? '')
+    if (code === 'TOOL_REGISTRY_UNAVAILABLE') return null
+    if (!code && String(rejection?.message ?? '').includes('TOOL_REGISTRY_UNAVAILABLE'))
+      return null
+    return 'unexpected rejection code: ' + (code || '(none)')
+  }
+  const rows = settled?.results
+  if (!Array.isArray(rows) || rows.length === 0)
+    return 'missing result rows'
+  const row = rows[0]
+  if (row?.callId !== expectedCallId)
+    return 'callId mismatch: ' + String(row?.callId ?? 'none')
+  const result = row.result
+  if (!result || result.isError !== true)
+    return 'not an error result: the call ran or the batch is malformed'
+  const code = String(result.error?.info?.code ?? result.error?.code ?? '')
+  if (code !== 'TOOL_REGISTRY_UNAVAILABLE')
     return 'unexpected refusal code: ' + (code || '(none)')
   return null
 }

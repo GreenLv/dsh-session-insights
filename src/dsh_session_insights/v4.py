@@ -1,9 +1,9 @@
 """Bounded V4 admission for the read-only CLI (not an upstream migrator)."""
 # `target_dsh_version` is the target identity of this analysis contract — the
 # host generation the reading rules were verified against. The supported
-# floor is >=0.2.2-rc.5: later hosts stay admitted by that range (forward
-# compatibility), rc.4 and earlier hosts are refused.
-IDENTITY = {"target_dsh_version": "0.2.2-rc.5", "input_format_version": 4, "analyzer_semantics": "v4-dsh022rc5.2"}
+# floor is >=0.3.0-rc.2: later hosts stay admitted by that range (forward
+# compatibility), rc.1 and earlier hosts are refused.
+IDENTITY = {"target_dsh_version": "0.3.0-rc.2", "input_format_version": 4, "analyzer_semantics": "v4-dsh030rc2.1"}
 SURFACE = {"user/message", "assistant/message", "system/message", "developer/message", "tool/result"}
 
 def validate_records(records, known, *, physical=False):
@@ -11,7 +11,7 @@ def validate_records(records, known, *, physical=False):
         raise ValueError("V4 header required; migrate old logs with upstream DSH tools")
     surface, markers = [], []
     for seq, event in enumerate(records[1:]):
-        if not isinstance(event, dict) or event.get("seq") != seq or not isinstance(event.get("data"), dict):
+        if not isinstance(event, dict) or type(event.get("seq")) is not int or event.get("seq") != seq or not isinstance(event.get("data"), dict):
             raise ValueError("invalid V4 sequence or event data")
         kind, data = event.get("type"), event["data"]
         if kind not in known:
@@ -20,6 +20,10 @@ def validate_records(records, known, *, physical=False):
             continue
         if kind == "session/end-seed" and data.get("inherited") is True:
             markers.append(seq)
+        if kind not in SURFACE and ("sourceEventSeqs" in event or "surfaceOp" in event):
+            raise ValueError("non-surface event carries V4 surface metadata")
+        if kind == "assistant/message" and "sourceEventSeqs" in event:
+            raise ValueError("assistant/message cannot cite sourceEventSeqs")
         if "sourceEventSeqs" in event:
             sources = event["sourceEventSeqs"]
             if not isinstance(sources, list) or not sources:
@@ -47,6 +51,10 @@ def validate_records(records, known, *, physical=False):
         source = message.get("source")
         if not isinstance(source, dict) or not isinstance(source.get("kind"), str) or not source["kind"] or source["kind"] == "plugin":
             raise ValueError("invalid V4 message source")
+        if (role == "assistant" and source["kind"] != "model") or (
+            role == "system" and source["kind"] != "system-prompt"
+        ):
+            raise ValueError("invalid V4 message source for role")
         if any(not isinstance(b, dict) or b.get("type") == "tool-result" for b in message["content"]):
             raise ValueError("legacy tool wrapper is not V4")
         if role == "tool" and (source["kind"] != "tool" or not isinstance(message.get("toolCallId"), str) or message["toolCallId"] != source.get("callId") or ("isError" in message and type(message["isError"]) is not bool)):

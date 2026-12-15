@@ -27,7 +27,10 @@ function register(query) {
 }
 test('project-scoped production prepare and resume preserve normalized scope',()=>scope(async home=>{
   const cwd=join(home,'项目 目录'),header={...rows[0],createdAt:Date.now()-1000,cwd}
-  const reg=register({async listSessions(){return [{header}]},async observeSession(){return {header,events:rows.slice(1),inheritedEventCount:0,[Symbol.dispose](){}}}})
+  const reg=register({async listSessions(){return [{header}]},async observeSession(){
+    const events=rows.slice(1)
+    return {header,cursor:events.length-1,data:{cursor:events.length-1,async readEvents(from,to){return events.slice(from,to)}},inheritedEventCount:0,[Symbol.dispose](){}}
+  }})
   try {
     const first=JSON.parse((await reg.prepare({project:cwd,locale:'en'})).text)
     assert.equal(first.selected,1)
@@ -69,6 +72,6 @@ test('mixed command and tool calls cap actual live Workers through termination',
 test('snapshot count limit rejects before acquiring a 2001st query lease',async()=>{
   let observed=0,disposed=0
   const records=Array.from({length:2001},(_,i)=>({header:{id:String(i),createdAt:1,cwd:'/synthetic'}}))
-  await assert.rejects(_test.collectSnapshots({sessionQuery:{async listSessions(){return records},async observeSession(id){observed++;return {header:records[Number(id)].header,events:[],inheritedEventCount:0,[Symbol.dispose](){disposed++}}}}},{days:1,now:2},signal),/bound/)
+  await assert.rejects(_test.collectSnapshots({sessionQuery:{async listSessions(){return records},async observeSession(id){observed++;return {header:records[Number(id)].header,cursor:-1,data:{cursor:-1,async readEvents(){return []}},inheritedEventCount:0,[Symbol.dispose](){disposed++}}}}},{days:1,now:2},signal),/bound/)
   assert.equal(observed,2000);assert.equal(disposed,2000)
 })

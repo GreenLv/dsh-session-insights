@@ -1,5 +1,6 @@
 import { validateV4 } from './v4.js'
 // Native snapshot analysis. No subprocesses, provider calls, or source-log reads.
+import { isDeepStrictEqual } from 'node:util'
 import { createHash } from 'node:crypto'
 import rules from './rules.js'
 import { t } from './messages.js'
@@ -493,7 +494,9 @@ const pathKey = (value) => {
   // root stays '/'; drive roots keep their trailing slash (c:/).
   const resolved = lexicallyResolvePath(path)
   const key = resolved.replace(/\/+$/, '') || '/'
-  return /^[A-Za-z]:\//.test(path) ? (key + (/^[A-Za-z]:$/.test(key) ? '/' : '')).toLowerCase() : key
+  if (/^[A-Za-z]:\//.test(path))
+    return (key + (/^[A-Za-z]:$/.test(key) ? '/' : '')).toLowerCase()
+  return key
 }
 const finiteNumber = (value) => typeof value === 'number' && Number.isFinite(value)
 const JOB_TERMINAL_STATUSES = new Set(['completed', 'failed', 'killed'])
@@ -565,7 +568,7 @@ function settleJob(s, d) {
   Object.assign(prior, {settled: true, status, cause, producer_reported: producerReported,
     finished_at: finishedAt, detail: detail || ''})
 }
-function recordWorkingDirectory(s, d, seq, inherited = false) {
+function recordWorkingDirectory(s, d, seq, inherited = false, eventType = 'working-directory/change') {
   if (typeof d.cwd !== 'string' || !d.cwd.trim()) {
     count(s.cwd_anomalies, 'invalid')
     return
@@ -573,9 +576,17 @@ function recordWorkingDirectory(s, d, seq, inherited = false) {
   const key = pathKey(d.cwd)
   if (!key.startsWith('/') && !/^[A-Za-z]:\//.test(key) && !key.startsWith('//'))
     count(s.cwd_anomalies, 'relative')
-  if (key === s.cwd_segments.at(-1).key) count(s.cwd_anomalies, 'duplicate')
+  const newEvent = eventType === 'workspace-root/change'
+  if (key === s.cwd_segments.at(-1).key) {
+    const previous = s.cwd_segments.at(-1)
+    if (newEvent || previous.restorable) {
+      if (newEvent && previous.inherited === inherited) previous.restorable = true
+      return
+    }
+    count(s.cwd_anomalies, 'duplicate')
+  }
   s.working_directory_changes++
-  s.cwd_segments.push({seq, key, label: cwdLabel(d.cwd), inherited})
+  s.cwd_segments.push({seq, key, label: cwdLabel(d.cwd), inherited, restorable: newEvent})
 }
 // A V4 call carries a name, not a trustworthy provider identity.
 // Keep this vocabulary bounded and never send command arguments to the UI.
@@ -668,7 +679,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
     recovery_seen: new Set(), settled_calls: new Set(), scoped_calls: new Map(),
     llm_retry_chains: new Set(),
     jobs: new Map(),
-    cwd_segments: [{seq: -1, key: pathKey(cwd), label: cwdLabel(cwd), inherited: false}],
+    cwd_segments: [{seq: -1, key: pathKey(cwd), label: cwdLabel(cwd), inherited: false, restorable: false}],
     working_directory_changes: 0,
     unpaired_job_settlements: 0,
     jobs_busy_turn_ends: 0,
@@ -721,7 +732,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
       if (typeof type === 'string' && type.startsWith('plugin:')) {
         const key = publicCategory(type, opts, 'plugin')
         coverage.plugin_records[key] = (coverage.plugin_records[key] || 0) + 1
-      } else {
+      } else if (r.ignorable !== true) {
         coverage.unknown_record_types[
           sanitize(type || '<missing>', 'redacted', 100)
         ] =
@@ -797,12 +808,17 @@ export function parseSnapshot(snapshot, opts, coverage) {
       if (type === 'tool/ptc-dispatch' && s.ptc.has(d.subCallId)) s.ptc.get(d.subCallId).settled=true
       if (type === 'job/registered') registerJob(s, d, true)
       if (type === 'job/settled') settleJob(s, d)
-      if (type === 'working-directory/change') recordWorkingDirectory(s, d, seq, true)
+      if (type === 'working-directory/change' || type === 'workspace-root/change')
+        recordWorkingDirectory(s, d, seq, true, type)
       continue
     }
     if (type === 'job/registered') { registerJob(s, d); continue }
     if (type === 'job/settled') { settleJob(s, d); continue }
-    if (type === 'working-directory/change') { recordWorkingDirectory(s, d, seq); continue }
+    if (type === 'working-directory/change' || type === 'workspace-root/change') {
+      recordWorkingDirectory(s, d, seq, false, type)
+      continue
+    }
+    if (type === 'action-cards/decision') continue
     if (type === 'subagent/catalog') { if (typeof d.childId === 'string' && d.childId) s.children.add(d.childId); continue }
     if (type === 'subagent/descriptor') {
       if (s.subagent_descriptor === null)
@@ -1327,7 +1343,12 @@ export function parseSnapshot(snapshot, opts, coverage) {
     s.cwd_changes_inherited = s.cwd_segments.filter(segment => segment.inherited).length
     s.cwd_changes = Math.max(0, s.working_directory_changes - s.cwd_changes_inherited)
     s.cwd_origin_label = s.cwd_segments[0]?.label || 'unknown'
-    s.cwd_effective_at_cut = s.cwd_segments.findLast(segment => segment.inherited)?.label || s.cwd_origin_label
+    const hasRc2Directory = s.cwd_segments.some(segment => segment.restorable)
+    s.cwd_effective_at_cut = (
+      hasRc2Directory
+        ? s.cwd_segments.findLast(segment => segment.inherited && segment.restorable)?.label
+        : s.cwd_segments.findLast(segment => segment.inherited)?.label
+    ) || s.cwd_origin_label
     s.cwd_own_labels = own
     s.cwd_inherited_labels = inherited
     const forms = new Map()
@@ -1645,9 +1666,20 @@ export function buildReport(snapshots, input = {}) {
     heuristic_role_rollouts: 0,
     unknown_system_rollouts: 0,
   }
-  const sessions = snapshots
-      .map((s) => parseSnapshot(s, opts, coverage))
-      .filter(Boolean)
+  // Count identical observations only once, including their coverage. An ID
+  // collision between distinct snapshots must not silently select either.
+  const seenSnapshots = new Map()
+  const sessions = []
+  for (const snapshot of snapshots) {
+    const id = snapshot?.session?.id
+    if (id && seenSnapshots.has(id)) {
+      if (!isDeepStrictEqual(snapshot, seenSnapshots.get(id))) throw new Error('conflicting V4 session identity')
+      continue
+    }
+    if (id) seenSnapshots.set(id, snapshot)
+    const session = parseSnapshot(snapshot, opts, coverage)
+    if (session) sessions.push(session)
+  }
   // Display labels are basename-derived and can collide across distinct
   // projects; identity (projectId) is separate and drives every grouping.
   // Colliding labels get a short, stable, anonymous suffix.
@@ -2145,7 +2177,7 @@ export function buildReport(snapshots, input = {}) {
   const report = {
     schema: 'dsh-session-insights/1',
     schema_version: 1,
-    analyzer_version: '0.9.0-v4-dsh022rc5.2',
+    analyzer_version: '0.10.0-v4-dsh030rc2.1',
     product: 'dsh-session-insights',
     runtime: 'dsh',
     generated_at: new Date(opts.now).toISOString(),

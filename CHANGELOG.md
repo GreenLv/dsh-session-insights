@@ -6,12 +6,20 @@ Public releases are listed newest first.
 
 ## Release guide
 
+- **0.10.x** requires DSH 0.3.0-rc.2 or later. Finish active semantic runs before upgrading.
 - **0.9.x** adds profile limits, traceable tool outcomes and a searchable offline report. The DSH minimum stays at 0.2.2-rc.5.
 - **0.8.x** counts cancelled tool calls and structured approval non-grants separately. 0.8.3 requires DSH 0.2.2-rc.5 or later (0.8.2 required 0.2.2-rc.3). Existing semantic runs need to be finished with their original version or restarted.
 - **0.7.x** adds Russian reports and documentation while retaining 0.6.1 run compatibility.
 - **0.6.x** expands coverage of background jobs, delegation and working directories, then strengthens report, privacy and cleanup boundaries.
 - **0.5.x** adapts to V4 session logs and later host releases, with safer recovery and bounded analysis.
 - **0.4.x and earlier** introduce native reports and cleanup, the dashboard, and the original Python CLI.
+
+## 0.10.0 - 2026-12-15
+
+- Raise the minimum DSH version to `0.3.0-rc.2`. Node.js must satisfy `^24.22.3 || >=26.13.1`, which excludes Node 25.
+- Read V4 events up to the cursor captured at the start of each observation. Count local directory changes once, excluding host-only switches. Action card choices do not establish tool approval or execution.
+- Existing reports remain readable. Finish active semantic runs with their original version or restart them after upgrading. The standalone CLI rebuilds outdated caches.
+- The full test host has 27 known advisories. See the [upgrade and security notes](docs/releases/v0.10.0.md).
 
 ## 0.9.0 - 2026-12-12
 

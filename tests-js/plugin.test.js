@@ -33,7 +33,17 @@ function registerPlugin(sessionData = syntheticSessions()) {
     tools: { register(value) { tools.push(value) } },
     sessionQuery: {
       async listSessions() { listCalls += 1; return sessionData.records },
-      async observeSession(id) { const s = sessionData.snapshots.get(id); return {header:s.session,events:s.events,inheritedEventCount:0,[Symbol.dispose]() {}} },
+      async observeSession(id) {
+        const s = sessionData.snapshots.get(id)
+        return {
+          header: s.session,
+          cursor: s.events.length - 1,
+          eventCursor: s.events.length - 1,
+          data: {cursor: s.events.length - 1, async readEvents(from, to) { return s.events.slice(from, to) }},
+          inheritedEventCount: 0,
+          [Symbol.dispose]() {},
+        }
+      },
     },
   })
   return {
@@ -367,7 +377,13 @@ test('deterministic slash command analyzes sessionQuery data into a report', asy
       tools: { register() {} },
       sessionQuery: {
         async listSessions() { return [{ header, live: false, persisted: true }] },
-        async observeSession() { return {header:snapshot.session,events:snapshot.events,inheritedEventCount:0,[Symbol.dispose]() {}} },
+        async observeSession() { return {
+          header: snapshot.session,
+          cursor: snapshot.events.length - 1,
+          data: {cursor: snapshot.events.length - 1, async readEvents(from, to) { return snapshot.events.slice(from, to) }},
+          inheritedEventCount: 0,
+          [Symbol.dispose]() {},
+        } },
       },
     })
     const result = await commands[0].handler({ rawInput: '--deterministic --locale en', signal: new AbortController().signal })

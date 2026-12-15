@@ -1,5 +1,6 @@
 // Real target-host Session + query service integration, with synthetic data only.
 // This is service/codec evidence, not a GUI or real-model acceptance claim.
+import {mountSessions, mountTools, enterFixture} from './dsh-session-services.mjs'
 import {createRequire} from 'node:module'
 import {pathToFileURL} from 'node:url'
 import {resolve,join,dirname} from 'node:path'
@@ -26,11 +27,6 @@ async function fileTreeDigest(root){
   return createHash('sha256').update(JSON.stringify(files.sort((a,b)=>a[0]<b[0]?-1:1))).digest('hex')
 }
 const {Context}=await load('@deepseek-ai/cordis')
-const {SessionStore,Session}=await load('@deepseek-ai/dsh-session')
-const {SessionQueryEngine}=await load('@deepseek-ai/dsh-session-query')
-const {CommandRuntime}=await load('@deepseek-ai/dsh-commands')
-const {ToolRuntime}=await load('@deepseek-ai/dsh-tools')
-const {SystemPrompt}=await load('@deepseek-ai/dsh-system-prompt')
 const {sessionFormatCatalog}=await load('@deepseek-ai/dsh-session-format-catalog')
 const {releasedV4SessionFormatCodec}=await load('@deepseek-ai/dsh-session-format-v3-to-v4')
 // Bind the plugin into the TARGET runtime's resolution context: Node resolves
@@ -69,11 +65,9 @@ let folder,sceneFailure
 // Own the context immediately, including registration failures before the
 // separate synthetic-session directory has been created.
 try {
-const sessions=new SessionStore(ctx)
-const query=new SessionQueryEngine(ctx)
-new SystemPrompt(ctx,{})
-new CommandRuntime(ctx)
-new ToolRuntime(ctx,{})
+await mountSessions(ctx,load)
+await mountTools(ctx,load)
+const query=ctx.sessionQuery
 const first=ctx.plugin(plugin)
 await new Promise(r=>setImmediate(r))
 assert.ok(ctx.tools.get('session_insights_prepare'))
@@ -84,7 +78,7 @@ await new Promise(r=>setImmediate(r))
 assert.ok(ctx.tools.get('session_insights_prepare'))
 await first.dispose()
 assert.ok(ctx.tools.get('session_insights_prepare'))
-const live=sessions.create(header.id,{seed:rows.slice(1),meta:header,inheritedEventCount:0})
+const live=await enterFixture(ctx,header,rows.slice(1))
 assert.equal((await query.listSessions()).length,1)
 const detached=await plugin._test.collectSnapshots({sessionQuery:query},{now:header.createdAt+86400000,days:30})
 assert.equal(detached[0].events.length,live.snapshotEvents().length)
@@ -130,11 +124,14 @@ folder=await mkdtemp(join(tmpdir(),'insights-dsh-services-'))
  const restore=sessionFormatCatalog.createRestore(back[0],{recovery:'strict',validation:'current'})
  for(const row of back.slice(1))restore.decodeRow(row)
  const artifact=restore.finish()
- const reopened=Session.create(artifact.header.id,artifact.events,artifact.header,artifact.inheritedEventCount)
+ const reopenedData=await ctx.sessionData.create(artifact.header,{seed:artifact.events,inheritedEventCount:artifact.inheritedEventCount})
+ ctx.effect(()=>()=>reopenedData.close(), 'reopened data')
+ const {Session}=await load('@deepseek-ai/dsh-session-store')
+ const reopened=Session.fromData(reopenedData,{mode:'restore'})
  assert.equal(reopened.snapshotEvents().find(e=>e.type==='user/message' && e.data.id===notice.id).data.source.kind,'session-insights')
  // Inject only a synthetic persistence seam; query, Session preparation and
  // interrupted-tail handling are the real target implementation.
- const coldCtx=new Context(), coldSessions=new SessionStore(coldCtx)
+ const coldCtx=new Context()
  let closed=0, mode='ok'
  const coldHeader={...header,id:'cold-synthetic'}
  const backend={identity:'synthetic-readonly', async stat(id,{signal}={}) {signal?.throwIfAborted();return {header:{...coldHeader,id},revision:mode}},async open(id,access,{signal}={}) {
@@ -146,10 +143,15 @@ folder=await mkdtemp(join(tmpdir(),'insights-dsh-services-'))
    },async close(){closed++}}
  }}
  coldCtx.provide('sessionPersistence',backend)
- const coldQuery=new SessionQueryEngine(coldCtx,{preparedSessionCacheSize:1})
  try {
+   await mountSessions(coldCtx,load)
+   const coldQuery=coldCtx.sessionQuery
    const lease=await coldQuery.observeSession(coldHeader.id,{projectionMode:'none'})
-   assert.equal(lease.events.at(-1).data.reason.kind,'interrupted');lease[Symbol.dispose]()
+   try {
+     assert.equal(lease.persistedEventCount,rows.length-2)
+     const events=await lease.data.readEvents(0,lease.cursor+1)
+     assert.equal(events.at(-1).data.reason.kind,'interrupted')
+   } finally {lease[Symbol.dispose]()}
    assert.equal(closed,1)
    mode='cancel';const controller=new AbortController()
    const cancelled=coldQuery.observeSession(coldHeader.id,{signal:controller.signal,projectionMode:'none'})

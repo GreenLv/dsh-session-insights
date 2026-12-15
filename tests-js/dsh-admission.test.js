@@ -111,7 +111,11 @@ test('inherited prefix is not counted as child work and marker mismatch fails',(
 test('observe leases release once after clone, clone failure, cancellation and size rejection',async()=>{
  for(const mode of ['ok','clone','cancel','size']) {
   const s=snapshot(), c=new AbortController();let releases=0
-  const query={async listSessions(){return [{header:s.session}]},async observeSession(id,opts){assert.equal(opts.projectionMode,'none');assert.equal(opts.signal,c.signal);if(mode==='cancel')c.abort();return {header:s.session,events:mode==='clone'?[()=>{}]:mode==='size'?[{padding:'x'.repeat(64*1024*1024)}]:s.events,inheritedEventCount:0,[Symbol.dispose](){releases++}}}}
+   const query={async listSessions(){return [{header:s.session}]},async observeSession(id,opts){
+    assert.equal(opts.projectionMode,'none');assert.equal(opts.signal,c.signal);if(mode==='cancel')c.abort()
+    const events=mode==='clone'?[()=>{}]:mode==='size'?[{seq:0,padding:'x'.repeat(64*1024*1024)}]:s.events
+    return {header:s.session,cursor:events.length-1,data:{cursor:events.length-1,async readEvents(from,to){return events.slice(from,to)}},inheritedEventCount:0,[Symbol.dispose](){releases++}}
+   }}
   const running=_test.collectSnapshots({sessionQuery:query},options,c.signal)
   if(mode==='ok') { const result=await running;assert.notEqual(result[0].events,s.events) }
   else await assert.rejects(running)
@@ -164,7 +168,7 @@ test('notice helper creates immutable unique producer-owned user messages',()=>{
  assert.notEqual(a.id,b.id);assert.equal(a.source.kind,'session-insights');assert.equal(a.role,'user');assert.ok(Object.isFrozen(a));assert.ok(!('plugin' in a.source))
 })
 test('selection accepts 2000 but rejects 2001 snapshots and handles empty collections',async()=>{
- const run=async count=>{const data=Array.from({length:count},(_,i)=>({header:{...snapshot().session,id:`s${i}`}}));let releases=0;const sessionQuery={async listSessions(){return data},async observeSession(id){return {header:data.find(r=>r.header.id===id).header,events:[],inheritedEventCount:0,[Symbol.dispose](){releases++}}}};try{return await _test.collectSnapshots({sessionQuery},options)}finally{assert.equal(releases,Math.min(count,2000))}}
+  const run=async count=>{const data=Array.from({length:count},(_,i)=>({header:{...snapshot().session,id:`s${i}`}}));let releases=0;const sessionQuery={async listSessions(){return data},async observeSession(id){return {header:data.find(r=>r.header.id===id).header,cursor:-1,data:{cursor:-1,async readEvents(){return []}},inheritedEventCount:0,[Symbol.dispose](){releases++}}}};try{return await _test.collectSnapshots({sessionQuery},options)}finally{assert.equal(releases,Math.min(count,2000))}}
  assert.equal((await run(0)).length,0);assert.equal((await run(2000)).length,2000);await assert.rejects(run(2001),/bound/)
 })
 test('image offload, schedule context and opaque events never introduce body evidence',()=>{

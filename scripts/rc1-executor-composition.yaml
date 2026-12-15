@@ -1,16 +1,18 @@
-# Official executor composition template for the real-executor integration checks
+# Official registry composition template for the real-registry integration checks
 # (scripts/dsh-executor-contract.mjs). This is a minimal host composition:
 # the service providers the PTC stack requires, mounted through the official
 # loader against the exact tests/dsh-host closure. The placeholder is rendered
 # per run with the runner's own writable root, so every path — including ones
-# with spaces — crosses the URL boundary via fileURLToPath. The
-# Session/query/tools/system-prompt/working-directory services and the plugin
-# under test mount on the booted context exactly as the zero-model contract
-# checks always have.
+# with spaces — crosses the URL boundary via fileURLToPath. The persisted
+# session-data store must mount before session projections; session/query/tools/
+# system-prompt/working-directory services and the plugin under test mount on
+# the booted context exactly as the zero-model contract checks always have.
 - id: fs
   name: '@deepseek-ai/dsh-fs-local'
 - id: subprocess
   name: '@deepseek-ai/dsh-subprocess-local'
+- id: sessionData
+  name: '@deepseek-ai/dsh-session-data-persisted'
 - id: sessionProjections
   name: '@deepseek-ai/dsh-session-projection'
 - id: sandboxPolicy

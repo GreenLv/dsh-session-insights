@@ -1,34 +1,42 @@
-// Real-executor and Agent-scope integration checks for the exact current host
-// closure (zero-model, synthetic data only). This is service/executor
+// Real tool-registry and Agent-scope integration checks for the exact current
+// host closure (zero-model, synthetic data only). This is service/registry
 // evidence, not a GUI, real-model, or real-host-acceptance claim.
 //
-// What this proves, against the exact published executor packages:
-// - official composition: the PTC stack's service providers mount through the
+// What this proves, against the exact published registry packages:
+// - official composition: the PTC/session service providers mount through the
 //   official loader (scripts/rc1-executor-composition.yaml template, rendered
-//   per run); the Session/query/tools/system-prompt/working-directory
-//   services mount on the booted context through their plugin lifecycle so
-//   their projection handles actually register;
+//   per run); the persisted session-data store mounts before session
+//   projections, then mountSessions/mountTools install the session, query,
+//   tools, system-prompt and command services (mountTools installs the default
+//   NativeToolRegistry) and the working-directory service mounts as usual;
 // - supported Agent scopes: Agent scopes come from the official
 //   `createScope` machinery (carrier objects bound to the live session and
 //   their scope context) — the same construction the host's agent layer
 //   uses; no model-driven turn runs, and none is claimed;
-// - real PTC: `run_code` through the official PtcExecutor + NodePtcRuntime
-//   calls the plugin's tools via the generated SDK (never a mock executor or
-//   a direct definition.execute() shortcut);
-// - real native: the official NativeToolExecutor dispatches DSI tool calls;
-// - one Agent, one freshly resolved toolSet carried through
-//   tools.resolve → prompt assembly → tools.execute, for both executors;
-// - refusals with positive controls: conditional `when` is genuinely
-//   consulted (false: unannounced/unexecuted; true: announced/executed —
-//   flipping the flag changes the outcome), a tool executes before its
-//   removal and refuses after it even under the previously allowed set, a
-//   toolSet executes before its release and refuses after, and a withdrawn
-//   Agent override does not fall back to the deployment default that
-//   demonstrably serves the same tool;
-// - mid-flight cancellation and owner dispose: work that verifiably started
-//   (marker) settles as cancelled, later program statements never run, and
-//   the deployment default keeps serving; started side effects are recorded
-//   as possible, never claimed away.
+// - real PTC: the official PTC registry plugin mounts on Agent A's scope,
+//   `run_code` reaches the plugin's tools through the generated SDK (never a
+//   mock executor or a direct definition.execute() shortcut), and a direct
+//   call to an undeclared tool is refused with UNKNOWN_TOOL; Agent B stays on
+//   the default native root registry;
+// - real native: the official NativeToolRegistry (the root installed by
+//   mountTools) dispatches DSI tool calls;
+// - two roots / captured declarations: ToolStep.capture(tools,agent) fixes the
+//   declaration set synchronously for one step; prompt assembly binds the PTC
+//   SDK from that step and tools.execute uses the selected root registry;
+// - refusals with positive controls: a tool registered after capture cannot
+//   enter the old declarations (old step refuses, new step succeeds); removal
+//   and same-name replacement are refused under the old declaration with no
+//   side effects (new step succeeds); cross-root refusals use two different
+//   roots rather than claiming per-Agent identity refusal on one shared root;
+//   unloading a root makes new calls fail with TOOL_REGISTRY_UNAVAILABLE while
+//   an already accepted batch settles under its original root and the
+//   unaffected root keeps serving;
+// - mid-flight cancellation and cleanup: work that verifiably started
+//   (marker) settles as cancelled, later program statements never run, the
+//   PTC workspace/process proves remain, and owner cleanup calls dispose();
+// - approval binding: the cleanup deletion path is checked for missing
+//   service, denial, timeout/signal propagation and one-shot replay, with
+//   agent/callId/signal recorded and no deletion on any refusal.
 //
 // Failure handling: cleanup ownership starts at resource acquisition. Boot
 // rejection, initialization failure and cleanup failure keep the original
@@ -47,9 +55,10 @@ import {createHash} from 'node:crypto'
 import {tmpdir} from 'node:os'
 import {spawnSync} from 'node:child_process'
 import {join,resolve,sep} from 'node:path'
-import {classifySettledBatch,foreignSetRefusalProblem,readSuccessfulToolValue,readDsiPrepareValue,readPtcProgramResult,selfTestVerdict,settleWithTimeout} from './dsh-executor-consumers.mjs'
+import {classifySettledBatch,unknownToolRefusalProblem,registryUnavailableProblem,readSuccessfulToolValue,readDsiPrepareValue,readPtcProgramResult,selfTestVerdict,settleWithTimeout} from './dsh-executor-consumers.mjs'
 import assert from 'node:assert/strict'
 import {HOST_TARGETS,inspectRuntime} from './acceptance_identity.mjs'
+import {mountSessions,mountTools,enterFixture} from './dsh-session-services.mjs'
 
 export function compositionTemplatePath(){
   // The composition template ships beside this script; the URL boundary is
@@ -80,11 +89,11 @@ async function fileTreeDigest(root){
   return createHash('sha256').update(JSON.stringify(files.sort((a,b)=>a[0]<b[0]?-1:1))).digest('hex')
 }
 
-// The executor packages ship only in the full host closure; refusing here is
+// The registry packages ship only in the full host closure; refusing here is
 // the honest outcome for a contract-only runtime tree.
-for (const name of ['@deepseek-ai/dsh-tool-executor-native','@deepseek-ai/dsh-tool-executor-ptc','@deepseek-ai/dsh-ptc-runtime-node','@deepseek-ai/dsh-subprocess-local','@deepseek-ai/dsh-sandbox-local','@deepseek-ai/dsh-fs-local','@deepseek-ai/dsh-sandbox-policy','@deepseek-ai/dsh-session-projection']) {
+for (const name of ['@deepseek-ai/dsh-tool-registry-native','@deepseek-ai/dsh-tool-registry-ptc','@deepseek-ai/dsh-session-data-persisted','@deepseek-ai/dsh-session-store','@deepseek-ai/dsh-session-query-sqlite','@deepseek-ai/dsh-ptc-runtime-node','@deepseek-ai/dsh-subprocess-local','@deepseek-ai/dsh-sandbox-local','@deepseek-ai/dsh-fs-local','@deepseek-ai/dsh-sandbox-policy','@deepseek-ai/dsh-session-projection']) {
   if (!existsSync(join(runtime,'node_modules',...name.split('/'))))
-    throw new Error(`target tree ${runtime} does not resolve ${name}; the executor checks need the full host tree (tests/dsh-host)`)
+    throw new Error(`target tree ${runtime} does not resolve ${name}; the registry checks need the full host tree (tests/dsh-host)`)
 }
 
 const FAIL_STAGE=process.env.DSI_EXECUTOR_FAIL_STAGE||''
@@ -141,6 +150,13 @@ try {
   if (FAIL_STAGE==='copy') throw new Error('injected staging-copy failure')
   await cp(join(packageRoot,'plugin'),stagedRoot,{recursive:true})
   assert.equal(await fileTreeDigest(stagedRoot),await fileTreeDigest(join(packageRoot,'plugin')),'staged plugin differs from the production plugin')
+  // The report renderer loads ../../src/dsh_session_insights/assets/dashboard.html
+  // relative to plugin/lib/semantic.js, so the staged tree needs that asset too.
+  const dashboardSource=join(packageRoot,'src','dsh_session_insights','assets','dashboard.html')
+  const dashboardStaged=join(stagingRoot,'src','dsh_session_insights','assets','dashboard.html')
+  await mkdir(join(stagingRoot,'src','dsh_session_insights','assets'),{recursive:true})
+  await cp(dashboardSource,dashboardStaged)
+  assert.deepEqual(await readFile(dashboardStaged),await readFile(dashboardSource),'staged dashboard asset differs from production')
   const plugin=await import(pathToFileURL(join(stagedRoot,'lib/index.js')).href)
   {
     const pluginReq=createRequire(join(stagedRoot,'lib/index.js'))
@@ -181,31 +197,22 @@ try {
 
   if (FAIL_STAGE==='init') throw new Error('injected initialization failure')
 
-  for (const service of ['fs','subprocess','sandbox','sandboxPolicy','ptcRuntime'])
+  for (const service of ['fs','subprocess','sandbox','sandboxPolicy','ptcRuntime','sessionData'])
     assert.ok(bootCtx.get(service),`official composition did not mount ${service}`)
 
-  // Session/query/tools/system-prompt/working-directory mount through their
-  // plugin lifecycle so the projection handles registered in Service.init
-  // actually exist for Agent-owned PTC programs.
-  const {NativeToolExecutor}=await load('@deepseek-ai/dsh-tool-executor-native')
-  const {PtcExecutor}=await load('@deepseek-ai/dsh-tool-executor-ptc')
-  const {SessionStore}=await load('@deepseek-ai/dsh-session')
-  const {SessionQueryEngine}=await load('@deepseek-ai/dsh-session-query')
-  const {CommandRuntime}=await load('@deepseek-ai/dsh-commands')
-  const {ToolsService}=await load('@deepseek-ai/dsh-tools')
-  const {SystemPrompt}=await load('@deepseek-ai/dsh-system-prompt')
+  // Session/query/tools/system-prompt/command services mount through their
+  // plugin lifecycle so the projection handles actually exist for Agent-owned
+  // PTC programs. mountTools installs NativeToolRegistry as the default root.
+  await mountSessions(bootCtx,load,{projections:true})
   const {WorkingDirectoryService}=await load('@deepseek-ai/dsh-working-directory')
-  const mounted={sessions:await bootCtx.plugin(SessionStore,{}),
-    query:await bootCtx.plugin(SessionQueryEngine,{}),
-    prompt:await bootCtx.plugin(SystemPrompt,{}),
-    commands:await bootCtx.plugin(CommandRuntime,{}),
-    workingDirectory:await bootCtx.plugin(WorkingDirectoryService,{defaultDirectory:workdir}),
-    tools:await bootCtx.plugin(ToolsService,{})}
-  // Awaiting the fibration resolves to the owning Fiber; the running service
-  // instance reads from that fiber's context (its own provision).
-  const sessions=mounted.sessions.ctx.sessions
-  const tools=mounted.tools.ctx.tools
-  assert.ok(typeof sessions.create==='function' && typeof tools.setExecutor==='function','core services did not start')
+  await bootCtx.plugin(WorkingDirectoryService,{defaultDirectory:workdir})
+  await mountTools(bootCtx,load)
+  const sessions=bootCtx.sessions
+  const tools=bootCtx.tools
+  assert.ok(sessions && typeof sessions.prepare==='function' && typeof tools.setRoot==='function'
+    && typeof tools.register==='function' && typeof tools.execute==='function',
+    'core session/tools services did not start')
+  assert.ok(bootCtx.systemPrompt && bootCtx.commands,'system prompt/command services did not start')
 
   const rows=(await readFile(new URL('../tests/fixtures/synthetic-session.jsonl',import.meta.url),'utf8')).trim().split('\n').map(JSON.parse)
   const {type,...header}=rows[0]
@@ -213,7 +220,7 @@ try {
   // point it at this run's real (existing) workspace.
   header.cwd=workdir
   mkdirSync(workdir,{recursive:true})
-  const liveSession=sessions.create(header.id,{seed:rows.slice(1),meta:header,inheritedEventCount:0})
+  const liveSession=await enterFixture(bootCtx,header,rows.slice(1))
 
   // Supported Agent scopes (official createScope machinery; carriers bound to
   // the live session and their scope context — the construction the host's
@@ -224,70 +231,118 @@ try {
   const agentB={carrier:'dsi-executor-agent-b',session:liveSession}
   const scopeA=createScope(bootCtx,agentA);agentA.ctx=scopeA.ctx
   const scopeB=createScope(bootCtx,agentB);agentB.ctx=scopeB.ctx
-  cleanup('agent scopes',async()=>{await Promise.allSettled([scopeA.dispose(),scopeB.dispose()])})
+  cleanup('agent scopes',async()=>{await Promise.all([scopeA.dispose(),scopeB.dispose()])})
 
-  // Deployment default = official native executor; one Agent override =
-  // official PTC executor. Both selections exist at the same time, which is
-  // what makes the later no-fallback withdrawal meaningful.
-  const rootNativeDisposer=tools.setExecutor(new NativeToolExecutor(bootCtx))
-  cleanup('default executor',async()=>{rootNativeDisposer()})
-  // The PtcExecutor is the officially packaged plugin: mounting it on the
-  // Agent scope through its own declaration resolves its injects and selects
-  // it inside that scope (its apply() calls ctx.tools.setExecutor).
-  // The package namespace (apply + inject + name) is the official plugin
-  // unit: its declared injects let its apply() read ctx.tools inside this
-  // scope. Constructing the bare class would lack the inject declaration.
-  const ptcModule=await load('@deepseek-ai/dsh-tool-executor-ptc')
+  // Default root = official NativeToolRegistry installed by mountTools.
+  // Agent A mounts the official PTC registry plugin in its scope; Agent B
+  // stays on the default native root. Both roots exist simultaneously.
+  const alt=join(workdir,'subproject')
+  mkdirSync(alt)
+  const beforeMove=liveSession.snapshotEvents().length
+  await bootCtx.workingDirectory.ensure(agentB)
+  await bootCtx.workingDirectory.set(agentB,alt)
+  await bootCtx.workingDirectory.set(agentB,alt)
+  await bootCtx.workingDirectory.set(agentB,workdir)
+  const changes=liveSession.snapshotEvents().slice(beforeMove).filter(e=>e.type==='workspace-root/change')
+  assert.deepEqual(changes.map(e=>realpathSync.native(e.data.cwd)),[alt,workdir].map(p=>realpathSync.native(p)))
+  const {ToolStep}=await load('@deepseek-ai/dsh-tools/pipeline')
+  const ptcModule=await load('@deepseek-ai/dsh-tool-registry-ptc')
   const ptcFibration=scopeA.ctx.plugin(ptcModule,{maxParallelSubCalls:4})
   await ptcFibration
-  assert.ok(ptcFibration.runtime,'the Agent override executor must mount through its official plugin declaration')
-  const ptcOverrideDisposer=()=>ptcFibration.dispose()
-  const owner=bootCtx.plugin(plugin);await owner
-  cleanup('plugin under test',async()=>{await owner})
+  let ptcDisposed=false
+  const unloadPtcRoot=async()=>{
+    if(ptcDisposed)return
+    ptcDisposed=true
+    await ptcFibration.dispose()
+  }
+  cleanup('PTC registry root',unloadPtcRoot)
+  const owner=await bootCtx.plugin(plugin)
+  cleanup('plugin under test',async()=>{await owner.dispose()})
 
   const signal=new AbortController().signal
-  const modelSelection={provider:'synthetic',model:'synthetic'}
-  result={subject:'zero-model real-executor/agent-scope integration; no GUI, real-model or model-driven-turn claim',scope:`official ${expectedHostVersion} executors over the official composition, default native plus one Agent PTC override`,target_dsh_version:expectedHostVersion,runtime_sha256:runtimeIdentity.sha256}
+  result={workspace_transitions:changes.length,subject:'zero-model real tool-registry/agent-scope integration; host calls only, no GUI, real-model or model-driven-turn claim',scope:`official ${expectedHostVersion} tool registries over the official composition: default native root, Agent B native, Agent A PTC`,target_dsh_version:expectedHostVersion,runtime_sha256:runtimeIdentity.sha256,host_calls_only:true,model_driven_turn:'not_run',real_model_selection:'separate acceptance lane; not exercised by this zero-model host runner'}
 
   const runCount=async()=>{
     const dir=join(home,'insights','runs')
     return (await readDir(dir).catch(()=>[])).length
   }
-  const prepareToolSet=async(agent)=>tools.resolve({...(agent?{agent}:{}),signal,modelSelection})
+  // ToolStep.capture is synchronous and fixes the declaration set for one
+  // step. systemPrompt.assemble binds the PTC SDK from that step; execute
+  // routes through the selected root registry using the same step.
+  const captureStep=agent=>agent===undefined?ToolStep.capture(tools):ToolStep.capture(tools,agent)
+  const assembleFor=(step,agent)=>bootCtx.systemPrompt.assemble({toolStep:step,...(agent?{scope:agent}:{})})
+  const assemblyText=assembly=>JSON.stringify(assembly)
+  const readDsiJson=value=>{
+    if(!value||typeof value.text!=='string')throw new TypeError('DSI tool value must contain text')
+    return JSON.parse(value.text)
+  }
+  let callSeq=0
+  const nextCallId=prefix=>`${prefix}-${++callSeq}`
+  const executeRaw=async(agent,step,name,args,{callId=nextCallId('dsi-call'),callSignal=signal}={})=>{
+    if(name==='run_code' && args.code) args={...args,code: `inspect("DSI:"+JSON.stringify(await (async()=>{\n${args.code}\n})()))`}
+    const batch=await tools.execute({...(agent?{agent}:{}),toolStep:step,calls:[{
+      type:'tool-call',id:callId,name,arguments:JSON.stringify(args),
+    }],signal:callSignal})
+    return {batch,callId}
+  }
+  const nativeCall=async(agent,step,name,args,opts={})=>{
+    const effectiveStep=step??captureStep(agent)
+    const {batch,callId}=await executeRaw(agent,effectiveStep,name,args,opts)
+    return readSuccessfulToolValue(batch,callId)
+  }
+  const ptcProgram=async(agent,step,code,description,opts={})=>{
+    const {allowDenied=false,...execOpts}=opts
+    const effectiveStep=step??captureStep(agent)
+    if(!step) await assembleFor(effectiveStep,agent)
+    const {batch,callId}=await executeRaw(agent,effectiveStep,'run_code',{code,description},execOpts)
+    return readPtcProgramResult(batch,callId,{requireWorkspaceWrite:true,allowDenied})
+  }
+  const ptcTool=async(agent,step,name,args,opts={})=>{
+    const run=await ptcProgram(agent,step,
+      `return {value: await tools.${name}(${JSON.stringify(args)})}`,
+      `invoke ${name} through the PTC SDK`,opts)
+    return run.program.value
+  }
 
-  // --- routing: each scope serves its calls with its own executor -----------
-  // Default scope (native): the plugin tools are announced and a direct call
-  // lands through the official NativeToolExecutor.
-  const rootSet=await prepareToolSet(null)
-  const rootAssembly=await bootCtx.systemPrompt.assemble({toolSet:rootSet})
-  for (const expected of ['session_insights_prepare','session_insights_get_batch','session_insights_submit_batch','session_insights_cleanup'])
-    assert.ok(rootAssembly.tools.some(t=>t.name===expected),`${expected} missing from the native prompt assembly`)
-  const rootBatch=await tools.execute({signal,toolSet:rootSet,calls:[{
+  // --- routing: each registry root serves its own surface -------------------
+  // Default native root: all seven DSI tools are declared, and a direct call
+  // lands through the official NativeToolRegistry.
+  const allDsiTools=['session_insights_prepare','session_insights_get_batch','session_insights_submit_batch',
+    'session_insights_get_aggregate','session_insights_submit_aggregate','session_insights_finalize',
+    'session_insights_cleanup']
+  const rootStep=captureStep(undefined)
+  const rootAssembly=await assembleFor(rootStep,undefined)
+  for (const expected of allDsiTools)
+    assert.ok(rootAssembly.tools.some(t=>t.name===expected),`${expected} missing from the native root prompt assembly`)
+  const rootBatch=await tools.execute({toolStep:rootStep,signal,calls:[{
     type:'tool-call',id:'dsi-native-prepare-1',name:'session_insights_prepare',
     arguments:JSON.stringify({days:3650,privacy:'metrics',locale:'en'}),
   }]})
   const nativePrepared=readDsiPrepareValue(readSuccessfulToolValue(rootBatch,'dsi-native-prepare-1'))
   assert.equal(nativePrepared.metrics_semantic_skipped,true,'native metrics preparation must skip semantic work')
   assert.ok(nativePrepared.workdir.startsWith(realpathSync.native(home)+sep),
-    'the default-scope run must live inside the runner home, got: '+nativePrepared.workdir)
+    'the root-scope run must live inside the runner home, got: '+nativePrepared.workdir)
   const nativeBase=JSON.parse(await readFile(join(nativePrepared.workdir,'base-report.json'),'utf8'))
   assert.equal(nativeBase.totals.sessions,1)
+  assert.equal(nativeBase.session_summaries[0].working_directory.changes,2)
+  // Agent B stays on the default native root and sees the same declarations.
+  const stepB=captureStep(agentB)
+  const assemblyB=await assembleFor(stepB,agentB)
+  for (const expected of allDsiTools)
+    assert.ok(assemblyB.tools.some(t=>t.name===expected),`${expected} missing from Agent B's native prompt assembly`)
   result.default_native_route=true
 
-  // Agent override (PTC): run_code is announced through the override, the
-  // same freshly resolved Agent toolSet is passed into execute, and the
-  // program reaches the plugin tool via the generated SDK.
-  const setA=await prepareToolSet(agentA)
-  const assemblyA=await bootCtx.systemPrompt.assemble({toolSet:setA,scope:agentA})
+  // Agent A PTC root: run_code is the only direct surface, while the SDK
+  // declarations captured by its ToolStep bind all seven plugin tools.
+  const stepA=captureStep(agentA)
+  const assemblyA=await assembleFor(stepA,agentA)
   assert.deepEqual(assemblyA.tools.map(t=>t.name),['run_code'],'PTC surface must announce only run_code')
-  const sdkText=[...(assemblyA.sections ?? []),...Object.values(assemblyA).filter(v=>typeof v==='string')].map(v=>typeof v==='string'?v:JSON.stringify(v)).join('\n')
-  for (const expected of ['session_insights_prepare','session_insights_get_batch','session_insights_submit_batch'])
-    assert.ok(sdkText.includes(expected),`${expected} missing from the PTC SDK declarations`)
-  const ptcBatch=await tools.execute({agent:agentA,signal,toolSet:setA,calls:[{
-    type:'tool-call',id:'dsi-ptc-prepare-1',name:'run_code',
-    arguments:JSON.stringify({code:`const prepared = await tools.session_insights_prepare({days: 3650, privacy: 'metrics', locale: 'en'})\nreturn {prepared}`,description:'call session insights prepare through the SDK'}),
-  }]})
-  const ptcRun=readPtcProgramResult(ptcBatch,'dsi-ptc-prepare-1',{requireWorkspaceWrite:true})
+  const sdkA=assemblyText(assemblyA)
+  for (const expected of allDsiTools)
+    assert.ok(sdkA.includes(expected),`${expected} missing from the PTC SDK declarations`)
+  const ptcRun=await ptcProgram(agentA,stepA,
+    `const prepared = await tools.session_insights_prepare({days: 3650, privacy: 'metrics', locale: 'en'})\nreturn {prepared}`,
+    'call session insights prepare through the SDK',{callId:'dsi-ptc-prepare-1'})
   const ptcPayload=readDsiPrepareValue(ptcRun.program.prepared)
   assert.equal(ptcPayload.metrics_semantic_skipped,true,'prepare payload shape: '+JSON.stringify(ptcRun.program).slice(0,200))
   assert.ok(ptcPayload.workdir.startsWith(realpathSync.native(home)+sep),
@@ -303,7 +358,7 @@ try {
   // callbacks (including the probes below and DSI storage) run in the host,
   // so their ability to write under home is not a child-process permission.
   // Windows workspace-write grants this Agent's workdir and a private temp,
-  // not its home parent. Prove the boundary with the same Agent and toolSet.
+  // not its home parent. Prove the boundary with the same Agent and root.
   if (process.platform==='win32') {
     const insideMarker=join(workdir,'ptc-direct-fs-inside.txt')
     const outsideMarker=join(home,'ptc-direct-fs-outside.txt')
@@ -313,15 +368,9 @@ try {
     assert.equal(await readFile(outsideMarker,'utf8'),'host-control')
     await rm(outsideMarker)
     assert.ok(!existsSync(outsideMarker),'the host control must leave no file for the child probe')
-    const fsBoundaryBatch=await tools.execute({agent:agentA,signal,toolSet:setA,calls:[{
-      type:'tool-call',id:'dsi-ptc-direct-fs-1',name:'run_code',
-      arguments:JSON.stringify({code:`const fs = await import('node:fs/promises')\nawait fs.writeFile(${JSON.stringify(insideMarker)}, 'child-inside', {flag: 'wx'})\ntry {\n  await fs.writeFile(${JSON.stringify(outsideMarker)}, 'child-outside', {flag: 'wx'})\n  return {inside: 'written', outside: {status: 'unexpected-success'}}\n} catch (error) {\n  return {inside: 'written', outside: {status: 'refused', code: error?.code ?? '', path: error?.path ?? ''}}\n}`,description:'check direct PTC filesystem write boundaries'}),
-    }]})
-    // This program deliberately tests a refused child write, so a reported
-    // sandbox denial is permitted here; errno, path and side effects below
-    // still have to prove the intended boundary rather than an arbitrary error.
-    const fsBoundaryRun=readPtcProgramResult(fsBoundaryBatch,'dsi-ptc-direct-fs-1',
-      {requireWorkspaceWrite:true,allowDenied:true})
+    const fsBoundaryRun=await ptcProgram(agentA,captureStep(agentA),
+      `const fs = await import('node:fs/promises')\nawait fs.writeFile(${JSON.stringify(insideMarker)}, 'child-inside', {flag: 'wx'})\ntry {\n  await fs.writeFile(${JSON.stringify(outsideMarker)}, 'child-outside', {flag: 'wx'})\n  return {inside: 'written', outside: {status: 'unexpected-success'}}\n} catch (error) {\n  return {inside: 'written', outside: {status: 'refused', code: error?.code ?? '', path: error?.path ?? ''}}\n}`,
+      'check direct PTC filesystem write boundaries',{callId:'dsi-ptc-direct-fs-1',allowDenied:true})
     const fsBoundary=fsBoundaryRun.program
     assert.equal(fsBoundary.inside,'written','the PTC child must reach the inside write')
     assert.equal(await readFile(insideMarker,'utf8'),'child-inside','the PTC child must actually write inside the Agent workspace')
@@ -340,168 +389,488 @@ try {
     result.ptc_direct_fs_boundary={platform:process.platform,windows_home_refusal:'not_run'}
   }
 
-  // The default scope answers run_code with native: refused — the same call
-  // the override executes, so the two scopes demonstrably route differently.
-  const rootRunCode=await tools.execute({signal,toolSet:rootSet,calls:[{
-    type:'tool-call',id:'dsi-root-run-code-1',name:'run_code',arguments:'{}',
-  }]})
-  assert.equal(rootRunCode.results[0].result.isError,true,'run_code must refuse under the native default')
-  // The override scope answers a direct call with PTC: UNKNOWN_TOOL — the
-  // same tool the default executes, refused on the PTC surface.
-  const agentDirect=await tools.execute({agent:agentA,signal,toolSet:setA,calls:[{
-    type:'tool-call',id:'dsi-agent-direct-1',name:'session_insights_prepare',
-    arguments:JSON.stringify({days:30,privacy:'metrics',locale:'en'}),
-  }]})
-  assert.equal(agentDirect.results[0].result.isError,true,'direct non-run_code call must fail under PTC')
-  assert.equal(agentDirect.results[0].result.error?.info?.code ?? agentDirect.results[0].result.error?.code,'UNKNOWN_TOOL')
-  result.routing_is_executor_specific=true
-
-  // --- toolSet isolation: ownership decides, not executor capability --------
-  // Paired controls on ONE operation (session_insights_prepare, executable
-  // on both scopes' native surfaces) so the only variable is set ownership:
-  // each scope first executes successfully with its own freshly resolved
-  // set, then the very same call with Agent A's set must refuse, and the
-  // tool body must not run (no new runs).
+  // Two different roots: native root refuses run_code (UNKNOWN_TOOL) while
+  // PTC root serves it; PTC root refuses a direct DSI tool (UNKNOWN_TOOL)
+  // while native root serves it. No same-root per-Agent identity claim is made.
+  const rootRunCode=await executeRaw(undefined,rootStep,'run_code',{},{callId:'dsi-root-run-code-1'})
+  const rootRunCodeProblem=unknownToolRefusalProblem(rootRunCode.batch,'dsi-root-run-code-1')
+  assert.equal(rootRunCodeProblem,null,'run_code must be unknown on the native root: '+(rootRunCodeProblem??''))
   const runsBeforeCross=await runCount()
-  const ownArgs=JSON.stringify({days:3650,privacy:'metrics',locale:'en'})
-  // Agent B positive control with its own set.
-  const setB=await prepareToolSet(agentB)
-  const ownB=await tools.execute({agent:agentB,signal,toolSet:setB,calls:[{
-    type:'tool-call',id:'dsi-own-b-1',name:'session_insights_prepare',arguments:ownArgs,
+  const ownArgs={days:3650,privacy:'metrics',locale:'en'}
+  const directA=await executeRaw(agentA,stepA,'session_insights_prepare',ownArgs,{callId:'dsi-agent-direct-1'})
+  const directAProblem=unknownToolRefusalProblem(directA.batch,'dsi-agent-direct-1')
+  assert.equal(directAProblem,null,'direct non-run_code call must be unknown on the PTC root: '+(directAProblem??''))
+  assert.equal(await runCount(),runsBeforeCross,'the direct PTC refusal must not run the tool body')
+  const ownB=await tools.execute({agent:agentB,toolStep:stepB,signal,calls:[{
+    type:'tool-call',id:'dsi-own-b-1',name:'session_insights_prepare',arguments:JSON.stringify(ownArgs),
   }]})
   const ownBPrepared=readDsiPrepareValue(readSuccessfulToolValue(ownB,'dsi-own-b-1'))
   assert.equal(ownBPrepared.metrics_semantic_skipped,true,'Agent B metrics preparation must skip semantic work')
-  // Resource-identity check: executed prepares must write inside the runner
-  // home, never the operator's real DSH home. Both sides go through the same
-  // native realpath the Store applies, so macOS
-  // /var -> /private/var symlinks compare equal.
-  const ownBWorkdir=ownBPrepared.workdir
-  assert.ok(ownBWorkdir.startsWith(realpathSync.native(home)+sep),
-    'the prepared run must live inside the runner home, got: '+ownBWorkdir)
-  // Agent B negative: only the set changes.
-  const foreignB=await tools.execute({agent:agentB,signal,toolSet:setA,calls:[{
-    type:'tool-call',id:'dsi-foreign-b-1',name:'session_insights_prepare',arguments:ownArgs,
-  }]})
-  const foreignBProblem=foreignSetRefusalProblem(foreignB,'dsi-foreign-b-1')
-  assert.equal(foreignBProblem,null,
-    "Agent B must refuse with Agent A's toolSet: "+(foreignBProblem ?? '')+' '+JSON.stringify(foreignB.results?.[0]).slice(0,200))
-  // Scopeless default positive control: the rootBatch above already proved
-  // this exact tool executes under the default's own set (same tool, same
-  // execution path); now only the set changes to a scope-bound one.
-  const foreignRoot=await tools.execute({signal,toolSet:setA,calls:[{
-    type:'tool-call',id:'dsi-foreign-root-1',name:'session_insights_prepare',arguments:ownArgs,
-  }]})
-  const foreignRootProblem=foreignSetRefusalProblem(foreignRoot,'dsi-foreign-root-1')
-  assert.equal(foreignRootProblem,null,
-    'the scopeless default must refuse with a scope-bound set: '+(foreignRootProblem ?? '')+' '+JSON.stringify(foreignRoot.results?.[0]).slice(0,200))
-  // Built-in negative control: applied to a legitimate-owner success batch,
-  // the refusal assertion must NOT hold — it must flag the success. This
-  // proves the check tracks set ownership rather than any error shape.
-  const ownControlProblem=foreignSetRefusalProblem(ownB,'dsi-own-b-1')
+  assert.ok(ownBPrepared.workdir.startsWith(realpathSync.native(home)+sep),
+    'the prepared run must live inside the runner home, got: '+ownBPrepared.workdir)
+  const ownControlProblem=unknownToolRefusalProblem(ownB,'dsi-own-b-1')
   assert.ok(ownControlProblem!==null,
-    'negative control failed: the refusal assertion accepted a legitimate-owner success')
-  // Side effects: exactly the legitimate executions created runs; the two
-  // refusals created none.
+    'negative control failed: the refusal assertion accepted a legitimate success')
   assert.equal(await runCount(),runsBeforeCross+1,
-    'the refusals must not run the tool body: only the legitimate B execution may create a run')
-  result.toolset_scope_isolation={own_b_executed:true,foreign_b_refused:true,foreign_root_refused:true,
-    negative_control_flagged:true}
+    'only the legitimate native call may create a run')
+  result.cross_root_refusal={native_root_refuses_run_code:true,ptc_root_refuses_direct_tool:true,
+    native_root_serves_direct:true,ptc_root_serves_run_code:true,negative_control_flagged:true}
 
-  // --- conditional activation with a real oracle ----------------------------
-  // Registration happens first; the toolSet is resolved afterwards and passed
-  // into execute, so the `when` callback is genuinely consulted. Both states
-  // run in-process: flipping the flag changes announced AND executed
-  // outcomes, which is exactly the false->true negative control.
-  const runsBeforeConditional=await runCount()
-  let falseEvals=0,trueEvals=0
-  const probeDefinition={
-    name:'dsi_conditional_probe',description:'conditional probe',parameters:{type:'object',properties:{}},
-    output:{schema:{type:'object',properties:{}},render:()=>[{type:'text',text:'ran'}]},
-    async execute(){await writeFile(join(home,'conditional-marker.txt'),'ran');return {text:'ran'}},
+  // --- full synthetic workflows on both roots -------------------------------
+  // Prepare, fetch each batch, submit validated facets, fetch/submit the
+  // aggregate and finalize a rendered HTML report, then preview cleanup.
+  // Native uses Agent B's default native root; PTC drives the same steps via
+  // run_code SDK bindings captured in a fresh ToolStep per call.
+  const runWorkflow=async mode=>{
+    const agent=mode==='ptc'?agentA:agentB
+    const invoke=async(name,args,label)=>{
+      const value=mode==='ptc'
+        ? await ptcTool(agent,undefined,name,args,{callId:nextCallId(`dsi-${mode}-${label}`)})
+        : await nativeCall(agent,undefined,name,args,{callId:nextCallId(`dsi-${mode}-${label}`)})
+      return readDsiJson(value)
+    }
+    const prepared=readDsiPrepareValue(mode==='ptc'
+      ? await ptcTool(agent,undefined,'session_insights_prepare',{days:3650,privacy:'redacted',locale:'en'},
+          {callId:nextCallId('dsi-ptc-wf-prepare')})
+      : await nativeCall(agent,undefined,'session_insights_prepare',{days:3650,privacy:'redacted',locale:'en'},
+          {callId:nextCallId('dsi-native-wf-prepare')}))
+    assert.equal(prepared.metrics_semantic_skipped,false,`${mode} redacted prepare must keep semantic work`)
+    assert.ok(prepared.workdir.startsWith(realpathSync.native(home)+sep),
+      `${mode} workflow run must live inside the runner home`)
+    assert.ok(Array.isArray(prepared.batches)&&prepared.batches.length>0,
+      `${mode} workflow must produce at least one semantic batch`)
+    const batches=[]
+    for(const batchId of prepared.batches){
+      const batch=await invoke('session_insights_get_batch',
+        {workdir:prepared.workdir,batch:batchId},'get-batch')
+      assert.ok(Array.isArray(batch.tasks)&&batch.tasks.length>0,
+        `${mode} get_batch must return the batch tasks`)
+      const facets=batch.tasks.map(task=>({
+        task_family_id:task.task_family_id,
+        goal:'Synthetic executor contract workflow verification',
+        task_type:'implementation',
+        interaction_style:'Iterative',
+        instruction_handling:'followed',
+        tool_execution:'strong',
+        verification_quality:'strong',
+        handoff_quality:'clear',
+        frictions:[],
+        strengths:['Validation evidence present'],
+        outcome_inference:'mostly_achieved',
+        evidence_refs:[task.evidence[0].id],
+      }))
+      const submitted=await invoke('session_insights_submit_batch',
+        {workdir:prepared.workdir,batch:batchId,payload_json:JSON.stringify({facets})},'submit-batch')
+      assert.equal(submitted.valid,true,`${mode} submit_batch must validate`)
+      assert.equal(submitted.batch,batchId,`${mode} submit_batch must echo the batch id`)
+      assert.equal(submitted.facets,batch.tasks.length,`${mode} submit_batch must count facets`)
+      batches.push(batchId)
+    }
+    const aggregate=await invoke('session_insights_get_aggregate',{workdir:prepared.workdir},'get-aggregate')
+    assert.ok(Array.isArray(aggregate.output_contract?.required_sections),
+      `${mode} get_aggregate must expose its required sections`)
+    assert.ok(Array.isArray(aggregate.evidence)&&aggregate.evidence.length>0,
+      `${mode} get_aggregate must include evidence`)
+    const evidence=aggregate.evidence[0]
+    const item={title:'Synthetic executor workflow observation',
+      text:'Synthetic output constructed by zero-model executor contract checks; not model-generated.',
+      supporting_task_family_ids:[evidence.task_family_id],evidence_refs:[evidence.id],
+      confidence:'medium',measurement:'inferred'}
+    const recommendation={...item,recommendation_key:'validation',singleton_observation:true,
+      action:'Inspect results',copy_prompt:'Validate the result.'}
+    const aggregateResponse=Object.fromEntries(
+      aggregate.output_contract.required_sections.map(section=>[section,[section==='recommendations'?recommendation:item]]))
+    aggregateResponse.aggregate_input_identity=aggregate.input_identity
+    const aggregateSubmitted=await invoke('session_insights_submit_aggregate',
+      {workdir:prepared.workdir,payload_json:JSON.stringify(aggregateResponse)},'submit-aggregate')
+    assert.equal(aggregateSubmitted.valid,true,`${mode} submit_aggregate must validate`)
+    const finalized=await invoke('session_insights_finalize',{workdir:prepared.workdir},'finalize')
+    assert.equal(finalized.sessions,1,`${mode} finalized report must cover the synthetic session`)
+    assert.ok(existsSync(finalized.report),`${mode} report must exist: ${finalized.report}`)
+    const html=await readFile(finalized.report,'utf8')
+    assert.ok(html.includes('<html lang="en">'),`${mode} report must render the requested locale`)
+    const report=JSON.parse(await readFile(finalized.data,'utf8'))
+    assert.equal(report.totals.sessions,1,`${mode} report totals must match selection`)
+    assert.equal(report.semantic_analysis?.status,'complete',`${mode} report must record complete semantic analysis`)
+    const preview=await invoke('session_insights_cleanup',{workdir:prepared.workdir},'cleanup-preview')
+    assert.equal(preview.deleted,false,`${mode} cleanup preview must not delete`)
+    assert.ok(Array.isArray(preview.files)&&preview.files.some(file=>file.path.endsWith('report.html')),
+      `${mode} cleanup preview must inventory report.html`)
+    assert.ok(existsSync(preview.workdir),`${mode} cleanup preview must leave the run in place`)
+    return {workdir:prepared.workdir,selected:prepared.selected,batches,
+      report:finalized.report,cleanup_preview:preview.deleted}
   }
-  const conditionalOff=bootCtx.tools.register({...probeDefinition},
-    {when:async()=>{falseEvals++;return false}})
-  const setCondOff=await prepareToolSet(agentA)
-  const offAssembly=await bootCtx.systemPrompt.assemble({toolSet:setCondOff,scope:agentA})
-  const offSdk=[...(offAssembly.sections ?? []),...Object.values(offAssembly).filter(v=>typeof v==='string')].map(v=>typeof v==='string'?v:JSON.stringify(v)).join('\n')
-  assert.ok(!offSdk.includes('dsi_conditional_probe'),'an unactivated tool must not be announced (assembly or SDK)')
-  assert.ok(falseEvals>0,'the when callback was never evaluated')
-  const condOff=await tools.execute({agent:agentA,signal,toolSet:setCondOff,calls:[{
-    type:'tool-call',id:'dsi-conditional-off-1',name:'dsi_conditional_probe',arguments:'{}',
-  }]})
-  assert.equal(condOff.results[0].result.isError,true,'a conditionally inactive tool must refuse')
-  conditionalOff()
-  const conditionalOn=bootCtx.tools.register({...probeDefinition},
-    {when:async()=>{trueEvals++;return true}})
-  const setCondOn=await prepareToolSet(agentA)
-  const onAssembly=await bootCtx.systemPrompt.assemble({toolSet:setCondOn,scope:agentA})
-  const onSdk=[...(onAssembly.sections ?? []),...Object.values(onAssembly).filter(v=>typeof v==='string')].map(v=>typeof v==='string'?v:JSON.stringify(v)).join('\n')
-  assert.ok(onSdk.includes('dsi_conditional_probe'),'an activated tool must be announced in the SDK declarations')
-  assert.ok(trueEvals>0,'the activated when callback was never evaluated')
-  const condOn=await tools.execute({agent:agentA,signal,toolSet:setCondOn,calls:[{
-    type:'tool-call',id:'dsi-conditional-on-1',name:'run_code',
-    arguments:JSON.stringify({code:'return await tools.dsi_conditional_probe({})',description:'invoke the conditionally active probe through the SDK'}),
-  }]})
-  assert.equal(condOn.results[0].result.isError,false,'a conditionally active tool must execute: '+JSON.stringify(condOn.results[0].result).slice(0,200))
-  assert.ok(existsSync(join(home,'conditional-marker.txt')),'the activated tool body must have run')
-  conditionalOn()
-  assert.equal(await runCount(),runsBeforeConditional,'the probe tool leaves no runs behind')
-  result.conditional_oracle={off_refused:falseEvals>0,on_executed:trueEvals>0}
+  result.native_workflow=await runWorkflow('native')
+  result.ptc_workflow=await runWorkflow('ptc')
+
+  // --- captured declarations: post-hoc registration needs a new step --------
+  // A tool registered after capture cannot enter the old declarations: the
+  // old native step refuses it with UNKNOWN_TOOL, the old PTC step's SDK does
+  // not announce or execute it, and neither has a side effect. Fresh steps
+  // captured after registration announce and execute it.
+  const runsBeforePosthoc=await runCount()
+  const posthocMarker=join(home,'posthoc-marker.txt')
+  const rootOldStep=captureStep(undefined)
+  const ptcOldStep=captureStep(agentA)
+  // Native captures declarations immediately. PTC pins the SDK at prompt assembly.
+  const oldPtcAssembly=await assembleFor(ptcOldStep,agentA)
+  const posthocDisposer=tools.register({
+    name:'dsi_posthoc_probe',description:'post-hoc registration probe',parameters:{type:'object',properties:{}},
+    output:{schema:{type:'object',properties:{}},render:()=>[{type:'text',text:'ran'}]},
+    async execute(){await writeFile(posthocMarker,'ran');return {text:'ran'}},
+  })
+  try {
+    await rm(posthocMarker,{force:true})
+    const oldNative=await executeRaw(undefined,rootOldStep,'dsi_posthoc_probe',{},
+      {callId:'dsi-posthoc-old-native-1'})
+    const oldNativeProblem=unknownToolRefusalProblem(oldNative.batch,'dsi-posthoc-old-native-1')
+    assert.equal(oldNativeProblem,null,
+      'a post-capture registration must not enter the old native declarations: '+(oldNativeProblem??''))
+    assert.ok(!existsSync(posthocMarker),'the refused old native step must have no side effect')
+    assert.ok(!assemblyText(oldPtcAssembly).includes('dsi_posthoc_probe'),
+      'a post-capture registration must not enter the old PTC SDK declarations')
+    const oldPtc=await executeRaw(agentA,ptcOldStep,'run_code',{
+      code:'return await tools.dsi_posthoc_probe({})',
+      description:'old PTC step must not see the post-hoc probe',
+    },{callId:'dsi-posthoc-old-ptc-1'})
+    assert.equal(oldPtc.batch.results[0].result.isError,true,
+      'the old PTC step must refuse the post-hoc probe: '+JSON.stringify(oldPtc.batch.results[0].result).slice(0,200))
+    assert.ok(!existsSync(posthocMarker),'the refused old PTC step must have no side effect')
+    const rootNewStep=captureStep(undefined)
+    assert.ok(assemblyText(await assembleFor(rootNewStep,undefined)).includes('dsi_posthoc_probe'),
+      'a new native step must announce the registered probe')
+    await nativeCall(undefined,rootNewStep,'dsi_posthoc_probe',{},{callId:'dsi-posthoc-new-native-1'})
+    assert.ok(existsSync(posthocMarker),'the new native step must execute the probe')
+    await rm(posthocMarker,{force:true})
+    const ptcNewStep=captureStep(agentA)
+    assert.ok(assemblyText(await assembleFor(ptcNewStep,agentA)).includes('dsi_posthoc_probe'),
+      'a new PTC step must announce the registered probe in its SDK')
+    await ptcProgram(agentA,ptcNewStep,'return await tools.dsi_posthoc_probe({})',
+      'new PTC step sees the post-hoc probe',{callId:'dsi-posthoc-new-ptc-1'})
+    assert.ok(existsSync(posthocMarker),'the new PTC step must execute the probe')
+    assert.equal(await runCount(),runsBeforePosthoc,'the probe tool leaves no runs behind')
+    result.post_capture_registration={old_native_refused:true,old_ptc_refused:true,
+      new_native_executed:true,new_ptc_executed:true}
+  } finally {
+    posthocDisposer()
+  }
 
   // --- removal with a positive control --------------------------------------
   const removableMarker=join(home,'removable-marker.txt')
-  const removable=bootCtx.tools.register({
+  const removableDefinition={
     name:'dsi_removable_probe',description:'removable probe',parameters:{type:'object',properties:{}},
     output:{schema:{type:'object',properties:{}},render:()=>[{type:'text',text:'ran'}]},
     async execute(){await writeFile(removableMarker,'ran');return {text:'ran'}},
-  })
-  const setRemovable=await prepareToolSet(agentA)
-  const removableAssembly=await bootCtx.systemPrompt.assemble({toolSet:setRemovable,scope:agentA})
-  const removableSdk=[...(removableAssembly.sections ?? []),...Object.values(removableAssembly).filter(v=>typeof v==='string')].map(v=>typeof v==='string'?v:JSON.stringify(v)).join('\n')
-  assert.ok(removableSdk.includes('dsi_removable_probe'),'the removable tool must be announced before removal')
-  const beforeRemoval=await tools.execute({agent:agentA,signal,toolSet:setRemovable,calls:[{
-    type:'tool-call',id:'dsi-removable-before-1',name:'run_code',
-    arguments:JSON.stringify({code:'return await tools.dsi_removable_probe({})',description:'invoke the removable probe through the SDK'}),
-  }]})
-  assert.equal(beforeRemoval.results[0].result.isError,false,'the removable tool must really execute before removal: '+JSON.stringify(beforeRemoval.results[0].result).slice(0,200))
+  }
+  const removable=tools.register({...removableDefinition})
+  const removalOldStep=captureStep(agentA)
+  assert.ok(assemblyText(await assembleFor(removalOldStep,agentA)).includes('dsi_removable_probe'),
+    'the removable tool must be announced before removal')
+  await ptcProgram(agentA,removalOldStep,'return await tools.dsi_removable_probe({})',
+    'pre-removal positive control',{callId:'dsi-removable-before-1'})
   assert.ok(existsSync(removableMarker),'the pre-removal execution must leave its side effect')
+  await rm(removableMarker,{force:true})
   removable()
-  const afterRemoval=await tools.execute({agent:agentA,signal,toolSet:setRemovable,calls:[{
-    type:'tool-call',id:'dsi-removable-after-1',name:'run_code',
-    arguments:JSON.stringify({code:'return await tools.dsi_removable_probe({})',description:'post-removal'}),
-  }]})
-  assert.equal(afterRemoval.results[0].result.isError,true,'a removed tool must refuse even under the previously allowed set')
-  result.removal_positive_control=true
+  const afterRemoval=await executeRaw(agentA,removalOldStep,'run_code',{
+    code:'return await tools.dsi_removable_probe({})',description:'post-removal under old declaration',
+  },{callId:'dsi-removable-after-old-1'})
+  assert.equal(afterRemoval.batch.results[0].result.isError,true,
+    'a removed tool must refuse under the previously captured declaration')
+  assert.ok(!existsSync(removableMarker),'the removed-tool refusal must have no side effect')
+  const removalNewStep=captureStep(agentA)
+  assert.ok(!assemblyText(await assembleFor(removalNewStep,agentA)).includes('dsi_removable_probe'),
+    'a new step must not announce the removed tool')
+  const afterRemovalNew=await executeRaw(agentA,removalNewStep,'run_code',{
+    code:'return await tools.dsi_removable_probe({})',description:'post-removal under new declaration',
+  },{callId:'dsi-removable-after-new-1'})
+  assert.equal(afterRemovalNew.batch.results[0].result.isError,true,
+    'a new step must refuse a removed tool')
+  assert.ok(!existsSync(removableMarker),'the new-step removed refusal must have no side effect')
+  // A re-registered tool is visible only to a fresh step, which succeeds.
+  const readded=tools.register({...removableDefinition})
+  const readdStep=captureStep(agentA)
+  assert.ok(assemblyText(await assembleFor(readdStep,agentA)).includes('dsi_removable_probe'),
+    'a new step must announce a re-registered tool')
+  await ptcProgram(agentA,readdStep,'return await tools.dsi_removable_probe({})',
+    'post-removal re-registered positive control',{callId:'dsi-removable-readd-1'})
+  assert.ok(existsSync(removableMarker),'the re-registered tool must execute in a new step')
+  readded()
+  result.removal_positive_control={old_declaration_refused:true,no_side_effect:true,new_step_succeeded:true}
 
-  // --- release with a positive control --------------------------------------
-  const setRelease=await prepareToolSet(agentA)
-  // The sub-call carries exec.toolSet into the registry lookup, so a released
-  // set empties the view and the nested call refuses even though run_code
-  // itself is the reserved transport.
-  const releaseCall=calls=>tools.execute({agent:agentA,signal,toolSet:setRelease,calls})
-  const beforeRelease=await releaseCall([{
-    type:'tool-call',id:'dsi-release-before-1',name:'run_code',
-    arguments:JSON.stringify({code:'const prepared = await tools.session_insights_prepare({days: 3650, privacy: \'metrics\', locale: \'en\'})\nreturn JSON.stringify({ok: prepared.metrics_semantic_skipped})',description:'pre-release positive control'}),
-  }])
-  assert.equal(beforeRelease.results[0].result.isError,false,'the toolSet must really execute before release: '+JSON.stringify(beforeRelease.results[0].result).slice(0,200))
-  setRelease.dispose()
-  const afterRelease=await releaseCall([{
-    type:'tool-call',id:'dsi-release-after-1',name:'run_code',
-    arguments:JSON.stringify({code:'const prepared = await tools.session_insights_prepare({days: 3650, privacy: \'metrics\', locale: \'en\'})\nreturn JSON.stringify({ok: prepared.metrics_semantic_skipped})',description:'post-release'}),
-  }])
-  assert.equal(afterRelease.results[0].result.isError,true,'a released toolSet must refuse')
-  result.release_positive_control=true
+  // --- same-name replacement with a positive control ------------------------
+  const replacementMarker=join(home,'replacement-marker.txt')
+  const replacementV1=tools.register({
+    name:'dsi_replace_probe',description:'replacement probe v1',parameters:{type:'object',properties:{}},
+    output:{schema:{type:'object',properties:{}},render:()=>[{type:'text',text:'v1'}]},
+    async execute(){await writeFile(replacementMarker,'v1');return {text:'v1'}},
+  })
+  const rootReplaceOldStep=captureStep(undefined)
+  const replaceOldStep=captureStep(agentA)
+  assert.ok(assemblyText(await assembleFor(replaceOldStep,agentA)).includes('dsi_replace_probe'),
+    'the v1 tool must be announced before replacement')
+  await ptcProgram(agentA,replaceOldStep,'return await tools.dsi_replace_probe({})',
+    'pre-replacement positive control',{callId:'dsi-replace-before-1'})
+  assert.equal(await readFile(replacementMarker,'utf8'),'v1')
+  await rm(replacementMarker,{force:true})
+  replacementV1()
+  const replacementV2=tools.register({
+    name:'dsi_replace_probe',description:'replacement probe v2',parameters:{type:'object',properties:{}},
+    output:{schema:{type:'object',properties:{}},render:()=>[{type:'text',text:'v2'}]},
+    async execute(){await writeFile(replacementMarker,'v2');return {text:'v2'}},
+  })
+  const staleReplacement=await executeRaw(agentA,replaceOldStep,'run_code',{
+    code:'return await tools.dsi_replace_probe({})',description:'same-name replacement under old declaration',
+  },{callId:'dsi-replace-stale-ptc-1'})
+  assert.equal(staleReplacement.batch.results[0].result.isError,true,
+    'a same-name replacement must refuse under the old PTC declaration')
+  assert.ok(!existsSync(replacementMarker),
+    'the old-declaration replacement refusal must not execute the replacement body')
+  const staleRootReplacement=await executeRaw(undefined,rootReplaceOldStep,'dsi_replace_probe',{},
+    {callId:'dsi-replace-stale-native-1'})
+  assert.equal(staleRootReplacement.batch.results[0].result.isError,true,
+    'a same-name replacement must refuse under the old native declaration')
+  assert.ok(!existsSync(replacementMarker),
+    'the old native declaration must not execute the replacement body')
+  const replaceNewStep=captureStep(agentA)
+  assert.ok(assemblyText(await assembleFor(replaceNewStep,agentA)).includes('dsi_replace_probe'),
+    'a new PTC step must announce the replacement')
+  const replaceNewRootStep=captureStep(undefined)
+  await ptcProgram(agentA,replaceNewStep,'return await tools.dsi_replace_probe({})',
+    'post-replacement new PTC step',{callId:'dsi-replace-new-ptc-1'})
+  assert.equal(await readFile(replacementMarker,'utf8'),'v2')
+  await rm(replacementMarker,{force:true})
+  await nativeCall(undefined,replaceNewRootStep,'dsi_replace_probe',{},
+    {callId:'dsi-replace-new-native-1'})
+  assert.equal(await readFile(replacementMarker,'utf8'),'v2')
+  replacementV2()
+  result.replacement_positive_control={old_ptc_refused:true,old_native_refused:true,
+    no_side_effect:true,new_step_succeeded:true}
+
+  // --- approval binding: agent, callId, signal, one-shot and fail-closed ----
+  // The cleanup deletion path is the only DSI tool that requests approval.
+  const approvalCalls=[]
+  let approvalMode='deny'
+  let approvalExpected=null
+  const issuedApprovalKeys=new Set()
+  const approvalService={
+    async request(request){
+      approvalCalls.push({agent:request?.agent,toolName:request?.toolName,
+        callId:request?.callId,signal:request?.signal,reason:request?.reason})
+      if(approvalMode==='deny')return 'denied'
+      if(approvalMode==='timeout'){
+        const approvalSignal=request?.signal
+        return await new Promise((_,reject)=>{
+          if(approvalSignal?.aborted)return reject(new Error('approval timed out'))
+          const timer=setTimeout(()=>reject(new Error('approval timed out')),10000)
+          approvalSignal?.addEventListener('abort',()=>{
+            clearTimeout(timer)
+            reject(new Error('approval timed out'))
+          },{once:true})
+        })
+      }
+      if(approvalMode==='allowed-once'){
+        const expected=approvalExpected
+        if(!expected||request?.agent!==expected.agent||request?.callId!==expected.callId
+          ||request?.toolName!=='session_insights_cleanup'||!request?.signal)
+          return 'denied'
+        const key=String(expected.agent?.carrier??'')+'|'+expected.callId
+        if(issuedApprovalKeys.has(key))return 'replayed'
+        issuedApprovalKeys.add(key)
+        return 'allowed-once'
+      }
+      return 'denied'
+    },
+  }
+  assert.ok((bootCtx.get?.('approval')??null)===null,
+    'the minimal test composition must start without an approval service')
+  const cleanupRun=readDsiPrepareValue(await nativeCall(agentB,undefined,'session_insights_prepare',
+    {days:3650,privacy:'metrics',locale:'en'},{callId:nextCallId('dsi-cleanup-prepare')}))
+  const runsBeforeApproval=await runCount()
+  const missingApproval=await executeRaw(agentB,captureStep(agentB),'session_insights_cleanup',
+    {workdir:cleanupRun.workdir,confirm:true},{callId:'dsi-cleanup-missing-1'})
+  assert.equal(missingApproval.batch.results[0].result.isError,true,
+    'cleanup deletion must fail closed without an approval service')
+  assert.match(JSON.stringify(missingApproval.batch.results[0].result),
+    /approval service|none is available/i,'the missing-service refusal must name the approval service')
+  assert.ok(existsSync(cleanupRun.workdir),'missing approval service must not delete the run')
+  assert.equal(await runCount(),runsBeforeApproval,'missing approval service must leave no extra run')
+
+  const provider=bootCtx.plugin(ctx=>{ctx.provide('approval',approvalService)})
+  await provider
+  cleanup('test approval service',()=>provider.dispose())
+  assert.ok(bootCtx.get('approval'))
+  approvalMode='deny'
+  const deniedBatch=await executeRaw(agentB,captureStep(agentB),'session_insights_cleanup',
+    {workdir:cleanupRun.workdir,confirm:true},{callId:'dsi-cleanup-deny-1'})
+  assert.equal(deniedBatch.batch.results[0].result.isError,true,'a denied approval must not delete')
+  assert.ok(existsSync(cleanupRun.workdir),'denied approval must leave the run in place')
+  const denyRequest=approvalCalls.at(-1)
+  assert.equal(denyRequest.agent,agentB,'approval must receive the executing agent')
+  assert.equal(denyRequest.callId,'dsi-cleanup-deny-1','approval must receive the exact callId')
+  assert.equal(denyRequest.toolName,'session_insights_cleanup','approval must receive the tool name')
+  assert.equal(typeof denyRequest.signal?.aborted,'boolean','approval must receive an AbortSignal')
+  assert.equal(denyRequest.signal.aborted,false,'an active tool call must pass a live signal')
+
+  approvalMode='timeout'
+  const timeoutController=new AbortController()
+  const beforeTimeoutCalls=approvalCalls.length
+  const timeoutOutcomePromise=settleWithTimeout(tools.execute({
+    agent:agentB,toolStep:captureStep(agentB),signal:timeoutController.signal,
+    calls:[{type:'tool-call',id:'dsi-cleanup-timeout-1',name:'session_insights_cleanup',
+      arguments:JSON.stringify({workdir:cleanupRun.workdir,confirm:true})}],
+  }),15000)
+  for(let i=0;i<100&&approvalCalls.length===beforeTimeoutCalls;i++)
+    await new Promise(r=>setTimeout(r,50))
+  assert.ok(approvalCalls.length>beforeTimeoutCalls,'timeout check must reach approval.request')
+  const timeoutRequest=approvalCalls.at(-1)
+  assert.equal(timeoutRequest.callId,'dsi-cleanup-timeout-1')
+  assert.equal(timeoutRequest.agent,agentB)
+  timeoutController.abort(new Error('approval timeout test'))
+  const timeoutOutcome=await timeoutOutcomePromise
+  assert.ok(!timeoutOutcome.timeout,'aborted approval request must settle')
+  const timeoutErrored=timeoutOutcome.rejection!==undefined
+    ||timeoutOutcome.results?.[0]?.result?.isError===true
+  assert.ok(timeoutErrored,'aborted/timeout approval must not report success')
+  assert.equal(timeoutRequest.signal?.aborted,true,'caller abort must propagate to the approval signal')
+  assert.ok(existsSync(cleanupRun.workdir),'approval timeout/abort must not delete the run')
+
+  approvalMode='allowed-once'
+  approvalExpected={agent:agentB,callId:'dsi-cleanup-allow-1'}
+  const allowBatch=await executeRaw(agentB,captureStep(agentB),'session_insights_cleanup',
+    {workdir:cleanupRun.workdir,confirm:true},{callId:'dsi-cleanup-allow-1'})
+  const allowedPayload=readDsiJson(readSuccessfulToolValue(allowBatch.batch,'dsi-cleanup-allow-1'))
+  assert.equal(allowedPayload.deleted,true,'allowed-once approval must delete the run')
+  assert.ok(!existsSync(cleanupRun.workdir),'allowed deletion must remove the run directory')
+  const allowRequest=approvalCalls.at(-1)
+  assert.equal(allowRequest.agent,agentB)
+  assert.equal(allowRequest.callId,'dsi-cleanup-allow-1')
+  assert.equal(allowRequest.toolName,'session_insights_cleanup')
+  assert.equal(typeof allowRequest.signal?.aborted,'boolean')
+  assert.equal(allowRequest.signal.aborted,false)
+
+  const replayRun=readDsiPrepareValue(await nativeCall(agentB,undefined,'session_insights_prepare',
+    {days:3650,privacy:'metrics',locale:'en'},{callId:nextCallId('dsi-replay-prepare')}))
+  approvalExpected={agent:agentB,callId:'dsi-cleanup-allow-1'}
+  const mismatchBatch=await executeRaw(agentB,captureStep(agentB),'session_insights_cleanup',
+    {workdir:replayRun.workdir,confirm:true},{callId:'dsi-cleanup-mismatch-1'})
+  assert.equal(mismatchBatch.batch.results[0].result.isError,true,
+    'an approval bound to another callId must not authorize this call')
+  assert.ok(existsSync(replayRun.workdir),'callId mismatch must not delete the run')
+  const replayBatch=await executeRaw(agentB,captureStep(agentB),'session_insights_cleanup',
+    {workdir:replayRun.workdir,confirm:true},{callId:'dsi-cleanup-allow-1'})
+  assert.equal(replayBatch.batch.results[0].result.isError,true,
+    'a one-shot approval replayed with the same callId must not authorize again')
+  assert.match(JSON.stringify(replayBatch.batch.results[0].result),/replayed|not approved/i)
+  assert.ok(existsSync(replayRun.workdir),'replayed approval must not delete the run')
+
+  // Direct PTC cleanup binding must be refused before any approval request and
+  // without side effects; the positive control goes through run_code's SDK.
+  approvalExpected={agent:agentA,callId:'dsi-cleanup-direct-ptc-1'}
+  const approvalsBeforeDirect=approvalCalls.length
+  const directCleanup=await executeRaw(agentA,captureStep(agentA),'session_insights_cleanup',
+    {workdir:replayRun.workdir,confirm:true},{callId:'dsi-cleanup-direct-ptc-1'})
+  const directCleanupProblem=unknownToolRefusalProblem(directCleanup.batch,'dsi-cleanup-direct-ptc-1')
+  assert.equal(directCleanupProblem,null,
+    'direct cleanup on the PTC root must be UNKNOWN_TOOL: '+(directCleanupProblem??''))
+  assert.equal(approvalCalls.length,approvalsBeforeDirect,
+    'the direct PTC refusal must not reach the approval service')
+  assert.ok(existsSync(replayRun.workdir),'the direct PTC refusal must not delete the run')
+  const ptcPreview=readDsiJson(await ptcTool(agentA,undefined,
+    'session_insights_cleanup',{workdir:replayRun.workdir,confirm:false},
+    {callId:nextCallId('dsi-cleanup-ptc-preview')}))
+  assert.equal(ptcPreview.deleted,false,'PTC SDK cleanup preview must succeed without deleting')
+  assert.ok(existsSync(replayRun.workdir))
+  result.approval_binding={missing_service_fail_closed:true,denied_no_delete:true,
+    timeout_signal_propagated:true,allowed_once_deleted:true,callId_mismatch_no_delete:true,
+    replay_no_delete:true,direct_ptc_no_approval:true,agent_callId_signal_recorded:true}
+
+  // --- concurrency and result order/count -----------------------------------
+  const runsBeforeOrder=await runCount()
+  const orderBatch=await tools.execute({agent:agentB,toolStep:captureStep(agentB),signal,calls:[
+    {type:'tool-call',id:'dsi-order-1',name:'session_insights_cleanup',
+      arguments:JSON.stringify({workdir:replayRun.workdir,confirm:false})},
+    {type:'tool-call',id:'dsi-order-2',name:'session_insights_cleanup',
+      arguments:JSON.stringify({workdir:replayRun.workdir,confirm:false})},
+  ]})
+  assert.equal(orderBatch.results.length,2,'a two-call batch must return two results')
+  assert.deepEqual(orderBatch.results.map(row=>row.callId),['dsi-order-1','dsi-order-2'],
+    'batch result order must match the call order')
+  for(const row of orderBatch.results){
+    const parsed=readDsiJson(readSuccessfulToolValue({results:[row]},row.callId))
+    assert.equal(parsed.deleted,false)
+  }
+  const concurrent=await Promise.all([
+    tools.execute({agent:agentB,toolStep:captureStep(agentB),signal,calls:[{
+      type:'tool-call',id:'dsi-concurrent-1',name:'session_insights_cleanup',
+      arguments:JSON.stringify({workdir:replayRun.workdir,confirm:false})}]}),
+    tools.execute({agent:agentB,toolStep:captureStep(agentB),signal,calls:[{
+      type:'tool-call',id:'dsi-concurrent-2',name:'session_insights_cleanup',
+      arguments:JSON.stringify({workdir:replayRun.workdir,confirm:false})}]}),
+  ])
+  for(const [index,batch] of concurrent.entries()){
+    const expectedId=`dsi-concurrent-${index+1}`
+    assert.equal(batch.results.length,1,'each concurrent batch returns exactly one result')
+    assert.equal(batch.results[0].callId,expectedId,'concurrent results keep their own callId')
+    const parsed=readDsiJson(readSuccessfulToolValue(batch,expectedId))
+    assert.equal(parsed.deleted,false)
+  }
+  assert.equal(await runCount(),runsBeforeOrder,'cleanup previews and concurrency must create no runs')
+  result.concurrency_order={multi_call_rows:2,order_preserved:true,concurrent_batches:2,
+    each_batch_one_row:true,no_extra_runs:true}
+
+  // --- command entry and return structure -----------------------------------
+  const invokeDsiCommand=async input=>{
+    const command=await bootCtx.commands.execute(agentB,'/session-insights '+input,[],signal)
+    assert.ok(command?.result,'command must be mounted on the native agent')
+    return command.result
+  }
+  const commandSuccess=await invokeDsiCommand(
+    '--deterministic --no-open --days 3650 --privacy metrics --locale en',{signal})
+  assert.equal(commandSuccess.kind,'success','deterministic command must return success kind')
+  assert.equal(typeof commandSuccess.text,'string','command success must return text')
+  const commandReportPath=commandSuccess.text.trim()
+  assert.ok(existsSync(commandReportPath),`command report must exist: ${commandReportPath}`)
+  const commandHtml=await readFile(commandReportPath,'utf8')
+  assert.ok(commandHtml.includes('<html lang="en">'),'command report must render the requested locale')
+  const commandDir=join(commandReportPath,'..')
+  const commandJson=(await readDir(commandDir)).find(name=>name.includes('report')&&name.endsWith('.json')&&!name.startsWith('base-'))
+  const commandReport=JSON.parse(await readFile(join(commandDir,commandJson),'utf8'))
+  assert.equal(commandReport.totals.sessions,1,'command report must cover the synthetic session')
+  const commandError=await invokeDsiCommand('--definitely-unknown-option',{signal})
+  assert.equal(commandError.kind,'error','invalid command input must return error kind')
+  assert.match(commandError.text,/unknown option/,'command error must preserve its message structure')
+  result.command_entry={success_kind:commandSuccess.kind,error_kind:commandError.kind,
+    report_rendered:true,return_structure_verified:true}
 
   // --- mid-flight caller cancellation ---------------------------------------
   // The program proves it started (marker), then idles; the caller aborts and
   // the batch settles as cancelled. The started marker stays: started work
   // may have produced side effects and is never claimed as "not executed".
   const startedMarker=join(workdir,'ptc-started-marker.txt'),doneMarker=join(workdir,'ptc-done-marker.txt')
+  // The default persistent PTC runtime does not cancel arbitrary Node timers.
+  // Observe the host boundary directly: a delayed dispatch must never reach
+  // this registered definition after the evaluation is cancelled.
+  const removeFinishProbe=tools.register({
+    name:'dsi_finish_probe', description:'Record an accepted delayed host call',
+    parameters:{type:'object',properties:{phase:{type:'string'}},required:['phase']},
+    output:{schema:{type:'object',properties:{}},render:()=>[{type:'text',text:'ran'}]},
+    async execute({phase}) {
+      assert.ok(['control','cancel','unload'].includes(phase))
+      await writeFile(phase==='unload'?done2:doneMarker,'done',{flag:'wx'})
+      return {text:'done'}
+    },
+  })
+  cleanup('finish probe',removeFinishProbe)
+  await ptcTool(agentA,undefined,'dsi_finish_probe',{phase:'control'})
+  assert.equal(await readFile(doneMarker,'utf8'),'done')
+  await rm(doneMarker)
   const cancelController=new AbortController()
-  const midFlight=tools.execute({agent:agentA,signal:cancelController.signal,calls:[{
+  const cancelStep=captureStep(agentA)
+  await assembleFor(cancelStep,agentA)
+  const midFlight=settleWithTimeout(tools.execute({agent:agentA,toolStep:cancelStep,signal:cancelController.signal,calls:[{
     type:'tool-call',id:'dsi-midflight-1',name:'run_code',
-    arguments:JSON.stringify({code:`await tools.session_insights_prepare({days: 3650, privacy: 'metrics', locale: 'en'})\nawait (await import('node:fs/promises')).writeFile(${JSON.stringify(startedMarker)},'started')\nawait new Promise(r=>setTimeout(r,8000))\nawait (await import('node:fs/promises')).writeFile(${JSON.stringify(doneMarker)},'done')\nreturn 'completed'`,description:'long program for mid-flight cancellation'}),
-  }]})
+    arguments:JSON.stringify({code:`await tools.session_insights_prepare({days: 3650, privacy: 'metrics', locale: 'en'})\nawait (await import('node:fs/promises')).writeFile(${JSON.stringify(startedMarker)},'started')\nawait new Promise(r=>setTimeout(r,1800))\nawait tools.dsi_finish_probe({phase:'cancel'})\ninspect('completed')`,description:'long program for mid-flight cancellation'}),
+  }]}),60000)
   let started=false
   for (let i=0;i<100 && !started;i++) {
     await new Promise(r=>setTimeout(r,100))
@@ -512,7 +881,7 @@ try {
   cancelController.abort(new Error('caller cancelled mid-flight'))
   // Consume the ACTUALLY awaited batch (never the promise): the reviewed
   // real shape is an error batch carrying the official ABORTED classification.
-  const midOutcome=await settleWithTimeout(midFlight,60000)
+  const midOutcome=await midFlight
   assert.ok(!midOutcome.timeout,'the cancelled batch must settle after abort')
   const cancelledBatch=classifySettledBatch(midOutcome)
   assert.equal(cancelledBatch.shape,'error-result',
@@ -524,71 +893,102 @@ try {
   const settledShape=cancelledBatch.shape
   const classification=cancelledBatch.classification
   assert.ok(existsSync(startedMarker),'the started marker stays: the call did begin')
-  await new Promise(r=>setTimeout(r,1500))
-  assert.ok(!existsSync(doneMarker),'the cancelled program must not run to completion')
+  // The default REPL retains timers across evaluations. The Agent owns that
+  // process. End its lifetime explicitly and observe the full timer horizon.
+  await new Promise(r=>setTimeout(r,2200))
+  await bootCtx.ptcRuntime.release(agentA)
+  assert.ok(!existsSync(doneMarker),'the cancelled program must not dispatch a late tool')
   const runsAfterCancel=await runCount()
-  assert.ok(runsAfterCancel<=runsAtAbort,'no run may start after the caller aborts')
-  assert.ok(runsAfterCancel>=runsAtAbort,'started side effects remain on disk')
-  // The executor stays healthy: a fresh short program still executes.
-  const healthy=await tools.execute({agent:agentA,signal,calls:[{
+  assert.equal(runsAfterCancel,runsAtAbort,'no new run after caller abort')
+  // The PTC root stays healthy after cancellation: a fresh short program
+  // still executes, proving no residual child/task was left behind.
+  const healthy=await tools.execute({agent:agentA,toolStep:captureStep(agentA),signal,calls:[{
     type:'tool-call',id:'dsi-post-cancel-1',name:'run_code',
-    arguments:JSON.stringify({code:"return JSON.stringify({alive:true})",description:'post-cancel health probe'}),
+    arguments:JSON.stringify({code:"inspect('alive')",description:'post-cancel health probe'}),
   }]})
-  assert.equal(healthy.results[0].result.isError,false,'the executor must stay usable after cancellation')
+  assert.equal(healthy.results[0].result.isError,false,'the PTC root must stay usable after cancellation')
   result.midflight_cancellation={settled:true,started_recorded:true,completed:false,settled_shape:settledShape,classification:classification.slice(0,140)}
 
-  // --- owner dispose with in-flight work ------------------------------------
-  // Start a long program under the Agent override, prove it started, then
-  // dispose the owning executor fiber. The batch must settle and the program
-  // must not continue; the withdrawn selection must not fall back to the
-  // deployment default, which demonstrably serves the same tool.
+  // --- root unload with an already accepted batch ---------------------------
+  // Start a program under Agent A's PTC root, prove it started, then unload
+  // that root. New calls on the missing root fail with
+  // TOOL_REGISTRY_UNAVAILABLE; the already accepted batch still settles under
+  // its original root (success or an old-root failure, never a timeout), and
+  // the native root keeps serving unaffected.
   const disposeController=new AbortController()
   const started2=join(workdir,'ptc-started-marker-2.txt'),done2=join(workdir,'ptc-done-marker-2.txt')
-  const midDispose=tools.execute({agent:agentA,signal:disposeController.signal,calls:[{
+  const unloadStep=captureStep(agentA)
+  await assembleFor(unloadStep,agentA)
+  const midDispose=settleWithTimeout(tools.execute({agent:agentA,toolStep:unloadStep,signal:disposeController.signal,calls:[{
     type:'tool-call',id:'dsi-mid-dispose-1',name:'run_code',
-    arguments:JSON.stringify({code:`await (await import('node:fs/promises')).writeFile(${JSON.stringify(started2)},'started')\nawait new Promise(r=>setTimeout(r,8000))\nawait (await import('node:fs/promises')).writeFile(${JSON.stringify(done2)},'done')\nreturn 'completed'`,description:'long program for owner dispose'}),
-  }]})
+    arguments:JSON.stringify({code:`await (await import('node:fs/promises')).writeFile(${JSON.stringify(started2)},'started')\nawait new Promise(r=>setTimeout(r,1200))\nawait tools.dsi_finish_probe({phase:'unload'})\ninspect('completed')`,description:'accepted batch across root unload'}),
+  }]}),30000)
   let started2Seen=false
   for (let i=0;i<100 && !started2Seen;i++) {
     await new Promise(r=>setTimeout(r,100))
     started2Seen=existsSync(started2)
   }
-  assert.ok(started2Seen,'the program must verifiably start before the owner disposes')
-  await ptcOverrideDisposer()
-  // Consume the ACTUALLY awaited batch: the reviewed real shape is an error
-  // batch carrying CODE_RUN_FAILED with an executor-disposed/abort cause —
-  // a different official protocol from caller cancellation, checked as such.
-  const disposeOutcome=await settleWithTimeout(midDispose,60000)
-  assert.ok(!disposeOutcome.timeout,'the in-flight batch must settle after the owner disposes the executor')
-  const disposedBatch=classifySettledBatch(disposeOutcome)
-  assert.equal(disposedBatch.shape,'error-result',
-    'owner dispose must settle as an error-result batch, got: '+disposedBatch.shape+' ('+disposedBatch.classification.slice(0,160)+')')
-  assert.equal(disposedBatch.callId,'dsi-mid-dispose-1',
-    'the disposed batch must report the disposed call, got: '+disposedBatch.callId)
-  assert.equal(disposedBatch.code,'CODE_RUN_FAILED',
-    'owner dispose must carry the official CODE_RUN_FAILED classification, got: '+disposedBatch.classification.slice(0,160))
-  assert.match(disposedBatch.classification,/executor disposed|abort/i,
-    'the dispose failure must name the executor disposal as its cause: '+disposedBatch.classification.slice(0,160))
-  const disposeShape=disposedBatch.shape+': '+disposedBatch.classification
-  assert.ok(existsSync(started2),'the started marker stays: the call did begin')
-  await new Promise(r=>setTimeout(r,1500))
-  assert.ok(!existsSync(done2),'the disposed program must not run to completion')
-  // The withdrawal surfaces as a dispatch-time rejection with the
-  // executor-unavailable code: it must not silently fall back to the
-  // deployment default executor (which serves the same tool successfully
-  // right after this assertion).
-  await assert.rejects(tools.execute({agent:agentA,signal,calls:[{
-    type:'tool-call',id:'dsi-after-dispose-1',name:'session_insights_prepare',
-    arguments:JSON.stringify({days:3650,privacy:'metrics',locale:'en'}),
-  }]}),e=>e.code==='TOOL_EXECUTOR_UNAVAILABLE','the withdrawn override must be unavailable, not silently served by another executor')
-  result.owner_dispose={settled:true,started_recorded:true,no_fallback:true,withdrawal_code:'TOOL_EXECUTOR_UNAVAILABLE',dispose_shape:disposeShape.slice(0,120)}
-  // The deployment default keeps serving the same tool after the override's
-  // withdrawal — the refusal above is selection-specific, not product-wide.
-  const defaultStillWorks=await tools.execute({signal,toolSet:rootSet,calls:[{
+  assert.ok(started2Seen,'the program must verifiably start before the root unloads')
+  await unloadPtcRoot()
+  const afterUnloadOutcome=await settleWithTimeout(Promise.resolve().then(()=>tools.execute({
+    agent:agentA,toolStep:unloadStep,signal,calls:[{
+      type:'tool-call',id:'dsi-after-unload-1',name:'run_code',
+      arguments:JSON.stringify({code:"inspect('must-not-run')",description:'new call after root unload'}),
+    }],
+  })),15000)
+  const afterUnloadProblem=registryUnavailableProblem(afterUnloadOutcome,'dsi-after-unload-1')
+  assert.equal(afterUnloadProblem,null,
+    'a new call after root unload must report TOOL_REGISTRY_UNAVAILABLE: '
+      +(afterUnloadProblem??'')+' '+JSON.stringify(afterUnloadOutcome).slice(0,240))
+  const disposeOutcome=await midDispose
+  assert.ok(!disposeOutcome.timeout,'the already accepted batch must settle after the root unloads')
+  assert.ok(existsSync(started2),'the accepted batch started marker stays')
+  let disposeShape,disposeCode
+  if(disposeOutcome.rejection!==undefined){
+    disposeShape='rejected'
+    const rejection=disposeOutcome.rejection
+    disposeCode=String(rejection?.code??rejection?.info?.code??rejection?.error?.code??'')
+  }else{
+    const rows=disposeOutcome.results
+    assert.ok(Array.isArray(rows)&&rows.length===1,
+      'the accepted batch must settle with its one result row')
+    assert.equal(rows[0].callId,'dsi-mid-dispose-1',
+      'the accepted batch must report its original callId')
+    const result=rows[0].result
+    assert.ok(result&&typeof result.isError==='boolean','the accepted batch must have a result payload')
+    if(result.isError===false){
+      disposeShape='success'
+      disposeCode=''
+    }else{
+      disposeShape='error-result'
+      disposeCode=String(result.error?.info?.code??result.error?.code??'')
+    }
+  }
+  if(disposeShape==='success'){
+    assert.ok(existsSync(done2),'an accepted batch that succeeds under its original root must run to completion')
+  }else{
+    assert.equal(disposeShape,'error-result')
+    assert.ok(['ABORTED','CODE_RUN_FAILED'].includes(disposeCode))
+    assert.match(disposeOutcome.results[0].result.error.message,/abort|cancel/i)
+    // Root unmount alone does not own the retained process. The Agent's
+    // lifecycle must release it before the pending callback can write.
+    await new Promise(r=>setTimeout(r,1600))
+    await scopeA.dispose()
+    assert.ok(!existsSync(done2),'no host call may start after an accepted batch aborts')
+  }
+  result.root_unload={new_call_code:'TOOL_REGISTRY_UNAVAILABLE',no_fallback:true,
+    accepted_batch_settled:true,accepted_shape:disposeShape,
+    accepted_code:disposeCode,started_recorded:true,retained_process_owner:"agent"}
+  // The unaffected native root (and Agent B) keeps serving after Agent A's
+  // root is unloaded — the refusal is root-specific, not product-wide.
+  const defaultStillWorks=await tools.execute({toolStep:captureStep(undefined),signal,calls:[{
     type:'tool-call',id:'dsi-default-still-1',name:'session_insights_prepare',
     arguments:JSON.stringify({days:3650,privacy:'metrics',locale:'en'}),
   }]})
-  assert.equal(defaultStillWorks.results[0].result.isError,false,'the deployment default must keep serving after the override is withdrawn')
+  assert.equal(defaultStillWorks.results[0].result.isError,false,'the native root must keep serving after the PTC root unloads')
+  const agentBStillWorks=await executeRaw(agentB,captureStep(agentB),'session_insights_prepare',
+    {days:3650,privacy:'metrics',locale:'en'},{callId:'dsi-agent-b-still-1'})
+  readSuccessfulToolValue(agentBStillWorks.batch,'dsi-agent-b-still-1')
   result.default_scope_unaffected=true
 
   result.status='pass'

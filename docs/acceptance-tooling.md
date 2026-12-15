@@ -1,15 +1,17 @@
 # Acceptance tooling and CI coverage
 
 The source CI runs the Python suite for each declared OS/Python combination.
-Every cell installs and names the single current rc.5 runtime
-(`tests/dsh-runtime`, exact `0.2.2-rc.5`); there is no separate compatibility
+Every cell installs and names the single current rc.2 runtime
+(`tests/dsh-runtime`, exact `0.3.0-rc.2`); there is no separate compatibility
 runtime and no compatibility lane. The Node suite runs in each DSH contract
-cell. The contract cells cover the Node 24.9.0 floor on Linux, macOS and
-Windows plus one Node 25 probe of the same rc.5 host.
+cell. The contract cells cover the Node 24.22.3 floor on Linux, macOS and
+Windows plus one Linux Node 26.13.1 probe of the same rc.2 host.
 Target-sensitive tests check the resolved package identity; a matrix label
 alone is not evidence of the runtime actually used.
 
-The dependency audit binds root production/full, the exact rc.5 runtime/host trees, and Python separately. Root and runtime findings fail. A host finding requires an explicit maintainer decision bound to the current product/host version, manifest/lock hashes and reviewed report. Earlier decisions are historical. On 2026-12-12 the maintainer accepted 13 advisories for the reviewed DSI 0.9.0 and DSH 0.2.2-rc.5 host inputs only. The raw host scan retains exit 1 and the result is `accepted_known_risk`. Scanner errors, missing captures, changed inputs and unreviewed findings fail.
+The dependency audit binds root production/full, the exact rc.2 runtime/host trees, and Python separately. Root and runtime findings fail. A host finding requires an explicit maintainer decision bound to the current product/host version, manifest/lock hashes and reviewed report. Earlier decisions are historical. On 2026-12-15 the maintainer accepted 27 advisories for the reviewed DSI 0.10.0 and DSH 0.3.0-rc.2 host inputs only. The raw host scan retains exit 1 and the result is `accepted_known_risk`. Scanner errors, missing captures, changed inputs and unreviewed findings fail.
+
+The registry contract runs the seven plugin tools on the native registry and through the programmatic tool calling (PTC) SDK. The native step captures its declarations when created. PTC binds its SDK when the prompt is assembled. The checks use synthetic responses and no model. They verify that cancellation stops new tool dispatches and that the Agent releases its retained process. Unmounting a registry alone does not cancel arbitrary timers in a retained Node process. Profile checks that invoke definitions directly verify plugin behavior separately.
 
 The sole producer writes a `dsh-session-insights/canonical-artifact/2` receipt and prints both the tarball and receipt SHA-256. Receivers obtain the exact full source commit and both digests independently from the trusted producer readback, never from the receipt they are checking. The shared verifier rejects missing producer/input identity, changed pack inputs, wrong commit, digests or package inventory. It records producer tools rather than substituting the receiving machine's tools.
 

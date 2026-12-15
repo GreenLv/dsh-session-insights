@@ -1,33 +1,47 @@
 {
   "schema": "dsi-host-risk-acceptance/v1",
-  "product_version": "0.9.0",
-  "host_version": "0.2.2-rc.5",
+  "product_version": "0.10.0",
+  "host_version": "0.3.0-rc.2",
   "authorization": {
     "decision": "accepted",
-    "recorded_on": "2026-12-12",
-    "scope": "The maintainer explicitly accepted the 13 reviewed advisories only for DSI 0.9.0 and the exact DSH 0.2.2-rc.5 host test manifest, lock and vulnerability findings."
+    "recorded_on": "2026-12-15",
+    "scope": "The maintainer explicitly accepted these 27 advisories only for DSI 0.10.0 and the exact DSH 0.3.0-rc.2 test manifest, lock and reviewed findings, subject to matching rescans and all other acceptance checks."
   },
-  "manifest_sha256": "99af1876d0aa0a484e7f69787e03632fddbe38e48de2217452f0d3bc13b4db3c",
-  "lock_sha256": "3188d4c784b42e5f1958168eab5c6cf5a54b99bf9f942f00552887b383ed1ef4",
+  "manifest_sha256": "784ce09c8fe03d8cb0c3b63dde5fecca927fcddbac3d1ab132f70b8de1c06181",
+  "lock_sha256": "0291ff8b4fb36be317e3f7cc0af099d826a5d563ec62cf103a145e3e1432c503",
   "advisories": [
-    "https://github.com/advisories/GHSA-2m5v-pch6-74hx",
-    "https://github.com/advisories/GHSA-4qv8-2p9j-2685",
-    "https://github.com/advisories/GHSA-4w7w-5xrc-9h26",
-    "https://github.com/advisories/GHSA-55wc-3pg8-jfw6",
+    "https://github.com/advisories/GHSA-25mm-r35j-6hgm",
+    "https://github.com/advisories/GHSA-343g-5v7x-x325",
+    "https://github.com/advisories/GHSA-3wwj-8j6r-q339",
+    "https://github.com/advisories/GHSA-46jr-4wx8-v453",
+    "https://github.com/advisories/GHSA-4pf9-5fpx-xmr6",
+    "https://github.com/advisories/GHSA-5qxq-cgm8-6j7r",
     "https://github.com/advisories/GHSA-6prh-2h8m-c8cw",
-    "https://github.com/advisories/GHSA-9fm3-97px-rjf6",
-    "https://github.com/advisories/GHSA-f72v-6w45-q472",
-    "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
-    "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+    "https://github.com/advisories/GHSA-6wwr-g865-f46r",
+    "https://github.com/advisories/GHSA-72fp-85cc-g945",
+    "https://github.com/advisories/GHSA-7c32-79xj-j3jp",
+    "https://github.com/advisories/GHSA-9239-v992-p74f",
+    "https://github.com/advisories/GHSA-98v3-7xjr-fg83",
+    "https://github.com/advisories/GHSA-9hmx-4f52-v64x",
+    "https://github.com/advisories/GHSA-ffhw-4r4q-5cwv",
+    "https://github.com/advisories/GHSA-gvrf-jx37-rjv5",
+    "https://github.com/advisories/GHSA-hqgx-p3r3-2cfg",
+    "https://github.com/advisories/GHSA-jm63-cq47-j5jp",
+    "https://github.com/advisories/GHSA-jmj2-9c5q-vw73",
+    "https://github.com/advisories/GHSA-mhqm-9wj8-w7r4",
+    "https://github.com/advisories/GHSA-mpg7-vg3p-wc3m",
+    "https://github.com/advisories/GHSA-p96f-8xj2-g85p",
     "https://github.com/advisories/GHSA-px8p-9vwx-vf98",
-    "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm",
-    "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
-    "https://github.com/advisories/GHSA-xjj6-f33q-929c"
+    "https://github.com/advisories/GHSA-qv2w-fc3h-pm27",
+    "https://github.com/advisories/GHSA-rgjp-p5j7-w36x",
+    "https://github.com/advisories/GHSA-rvq5-wwqv-78pq",
+    "https://github.com/advisories/GHSA-wpwg-r92p-fjjh",
+    "https://github.com/advisories/GHSA-xm6h-2993-3ch9"
   ],
   "expiry": "A product/host identity or manifest/lock change, new advisory or unreviewed vulnerability facts invalidate this decision. Scanner and capture failures remain failures.",
-  "note": "One critical, six high and six moderate advisories affect 76 package entries. Three cross-spawn advisories are new since 0.8.3. The reviewed projection excludes only derived effects and fixAvailable advice. Raw findings and the nonzero scan exit are retained. This decision excludes plugin, slim runtime and Python dependencies, new findings and scan failures.",
+  "note": "23 high and 4 moderate advisories affect 21 package entries in the full test host. Reachability was not established. The projection excludes derived effects and fixAvailable advice. Preserve the raw nonzero result. This decision excludes plugin, slim runtime and Python dependencies, new findings and scan failures.",
   "report_projection": "npm-v2-findings-without-derived-advice/v1",
   "reviewed_findings_sha256": [
-    "cdc2e8619aac25e899e7d76529a4a5a40912d081abddbe7a1e907d98c9ecd149"
+    "f8ab1c6a5794c92ac72f2a5ca311960fc6760304ce896e2d077c13569c3a35dd"
   ]
 }

@@ -17,23 +17,24 @@ export const digest = value => createHash('sha256').update(value).digest('hex')
 
 // The single map of acceptance host targets. `primary` is the release
 // acceptance host and the only development/acceptance baseline: the exact
-// rc.5 trees under tests/dsh-runtime and tests/dsh-host. There is no
-// compatibility queue: the supported floor is >=0.2.2-rc.5 (forward
-// compatibility by range — later hosts stay admitted by the range, rc.4 and
+// 0.3.0-rc.2 trees under tests/dsh-runtime and tests/dsh-host. There is no
+// compatibility queue: the supported floor is >=0.3.0-rc.2 (forward
+// compatibility by range — later hosts stay admitted by the range, rc.1 and
 // earlier are refused), and no historical-host test trees are maintained.
 export const HOST_TARGETS = Object.freeze({
-  primary: '0.2.2-rc.5',
+  primary: '0.3.0-rc.2',
   compatibility: Object.freeze([]),
 })
 // Back-compat export for tools not yet parameterized (tests, one-off checks):
 // the primary acceptance target.
 export const TARGET = HOST_TARGETS.primary
-export const MINIMUM_DSH_RANGE = '>=0.2.2-rc.5'
-export const PRODUCT_VERSION = '0.9.0'
+export const MINIMUM_DSH_RANGE = '>=0.3.0-rc.2'
+export const PRODUCT_VERSION = '0.10.0'
+export const CORDIS_VERSION = '4.2.0'
 // Exact test tree for the acceptance target. One plugin artifact targets this
 // host generation; range admission decides future hosts, never a whitelist.
 export const HOST_TREES = Object.freeze({
-  '0.2.2-rc.5': Object.freeze({runtime: 'tests/dsh-runtime', host: 'tests/dsh-host'}),
+  '0.3.0-rc.2': Object.freeze({runtime: 'tests/dsh-runtime', host: 'tests/dsh-host'}),
 })
 export function hostTree(version = TARGET) {
   const tree = HOST_TREES[version]
@@ -63,7 +64,7 @@ export async function fileManifest(root) {
 export async function inspectRuntime(root, expectedVersion = TARGET) {
   const anchor = join(resolve(root), 'package.json')
   const manifest = JSON.parse(await readFile(anchor, 'utf8'))
-  const identities = [], seen = new Set()
+  const identities = [], seen = new Set(), pathsByName = new Map()
   async function visit(name, from) {
     const req = createRequire(from)
     let resolved
@@ -81,9 +82,14 @@ export async function inspectRuntime(root, expectedVersion = TARGET) {
     }
     if (seen.has(packagePath)) return
     seen.add(packagePath)
+    const priorPath = pathsByName.get(name)
+    if (priorPath && priorPath !== packagePath)
+      throw new Error(`duplicate DSH runtime instance: ${name} resolved at both ${priorPath} and ${packagePath}`)
+    pathsByName.set(name, packagePath)
     if ((name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-')) && metadata.version !== expectedVersion)
       throw new Error(`mixed DSH runtime closure: ${name}@${metadata.version} at ${packagePath} (expected ${expectedVersion})`)
-    if (name === '@deepseek-ai/cordis' && metadata.version !== '4.1.0') throw new Error('unexpected Cordis runtime')
+    if (name === '@deepseek-ai/cordis' && metadata.version !== CORDIS_VERSION)
+      throw new Error(`unexpected Cordis runtime: ${metadata.version} at ${packagePath} (expected ${CORDIS_VERSION})`)
     identities.push({name, version: metadata.version, files: await fileManifest(dir)})
     for (const dependency of Object.keys({...metadata.dependencies, ...metadata.peerDependencies})) {
       if (!dependency.startsWith('@deepseek-ai/dsh-') && dependency !== '@deepseek-ai/cordis') continue
@@ -92,13 +98,23 @@ export async function inspectRuntime(root, expectedVersion = TARGET) {
         try { dependencyRequire.resolve(dependency + '/package.json') }
         catch { dependencyRequire.resolve(dependency) }
       }
-      catch { if (metadata.peerDependenciesMeta?.[dependency]?.optional) continue; throw new Error('required DSH peer missing') }
+      catch {
+        if (metadata.peerDependenciesMeta?.[dependency]?.optional) continue
+        throw new Error(`required DSH peer missing: ${dependency} required by ${name}`)
+      }
       await visit(dependency, packagePath)
     }
   }
   const roots = Object.keys(manifest.dependencies || {}).filter(name => name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-') || name === '@deepseek-ai/cordis')
   if (!roots.length) throw new Error('runtime root has no DSH packages')
-  for (const name of roots) await visit(name, anchor)
+  for (const name of roots) {
+    try { await visit(name, anchor) }
+    catch (error) {
+      if (/Cannot find module|ERR_MODULE_NOT_FOUND/.test(String(error?.message)))
+        throw new Error(`required runtime root package missing: ${name}`)
+      throw error
+    }
+  }
   identities.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
   return {identities, sha256: digest(JSON.stringify(identities))}
 }
@@ -110,8 +126,9 @@ export async function inspectRuntimeSelfConsistent(root) {
   const anchor = join(resolve(root), 'package.json')
   const manifest = JSON.parse(await readFile(anchor, 'utf8'))
   const declared = new Set(
-    Object.values(manifest.dependencies || {})
-      .filter(v => v.startsWith('@deepseek-ai/') || /^\d/.test(v)),
+    Object.entries(manifest.dependencies || {})
+      .filter(([name]) => name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-'))
+      .map(([, version]) => version),
   )
   if (declared.size !== 1) throw new Error(`runtime root declares mixed DSH versions: ${[...declared].join(', ')}`)
   const expected = [...declared][0]
