@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "renderer_version": 3,
-  "generated_at": "2026-12-16T00:39:59.805Z",
+  "generated_at": "2026-12-16T15:35:06.867Z",
   "data_through": "2026-12-15",
   "period": {
     "start": "2026-08-22",
@@ -16,7 +16,7 @@
       "label": "dsh-session-insights",
       "color": "#2563eb",
       "start": "2026-08-22",
-      "total": 10655,
+      "total": 11149,
       "downloads": [
         {
           "day": "2026-08-22",
@@ -595,8 +595,8 @@
         },
         {
           "day": "2026-12-15",
-          "downloads": 0,
-          "cumulative": 10655
+          "downloads": 494,
+          "cumulative": 11149
         }
       ]
     }
@@ -1179,8 +1179,8 @@
     },
     {
       "day": "2026-12-15",
-      "downloads": 0,
-      "cumulative": 10655
+      "downloads": 494,
+      "cumulative": 11149
     }
   ],
   "sources": [
@@ -1196,7 +1196,7 @@
   "settlement": {
     "mode": "latest-available-day",
     "latest_day_status": "provisional",
-    "stable_through": "2026-12-13",
+    "stable_through": "2026-12-14",
     "minimum_age_days": 2,
     "minimum_observation_span_hours": 12
   },
