@@ -1,13 +1,10 @@
 // Bounded admission for host-delivered V4 logical snapshots. The official
-// 0.3.0-rc.2 catalog is the full fixture/physical-contract validator; a
-// recorded target version below 0.3.0-rc.2 is refused.
-// `target_dsh_version` in INPUT_IDENTITY is the target identity of this
-// analysis contract — the host generation the reading rules were verified
-// against. The supported floor is >=0.3.0-rc.2: later hosts stay admitted by
-// that range (forward compatibility), rc.1 and earlier hosts are refused.
+// rc.4 catalog validates physical fixtures. App boot checks the host
+// version. A V4 snapshot can predate the host that restored it.
+// The target advances independently of the unchanged analysis rules.
 import rules from './rules.js'
-export const MINIMUM_DSH_VERSION = '0.3.0-rc.2'
-export const INPUT_IDENTITY = Object.freeze({target_dsh_version: '0.3.0-rc.2', input_format_version: 4, analyzer_semantics: 'v4-dsh030rc2.1'})
+export const MINIMUM_DSH_VERSION = '0.3.0-rc.4'
+export const INPUT_IDENTITY = Object.freeze({target_dsh_version: MINIMUM_DSH_VERSION, input_format_version: 4, analyzer_semantics: 'v4-dsh030rc2.1'})
 const surfaceTypes = new Set(['user/message', 'assistant/message', 'system/message', 'developer/message', 'tool/result'])
 export function validateV4(snapshot) {
   if (snapshot?.session?.version !== 4 || !Array.isArray(snapshot.events)) throw new Error(`DSH >=${MINIMUM_DSH_VERSION} V4 snapshot required; migrate old logs upstream`)

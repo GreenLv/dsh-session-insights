@@ -44,16 +44,45 @@ def build(value, **overrides):
 
 
 class Rc30IdentityTests(unittest.TestCase):
-    def test_identity_and_cache_target_030rc2(self):
-        self.assertEqual(IDENTITY["target_dsh_version"], "0.3.0-rc.2")
+    def test_rc4_target_keeps_rc2_analysis_rules(self):
+        self.assertEqual(IDENTITY["target_dsh_version"], "0.3.0-rc.4")
         self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh030rc2.1")
         self.assertEqual(analyzer.ANALYZER_VERSION, "0.10.0-v4-dsh030rc2.1")
         self.assertEqual(analyzer.DETERMINISTIC_CACHE_VERSION, 15)
-        self.assertEqual(semantic.IDENTITY["target_dsh_version"], "0.3.0-rc.2")
+        self.assertEqual(semantic.IDENTITY["target_dsh_version"], "0.3.0-rc.4")
 
     def test_vocabulary_contains_rc2_records_exactly_once(self):
         for kind in ("action-cards/decision", "workspace-root/change", "working-directory/change"):
             self.assertIn(kind, analyzer.DSH_KNOWN_RECORD_TYPES)
+
+
+class BashArgumentTests(unittest.TestCase):
+    def test_bash_description_is_optional_for_recorded_execution(self):
+        for failed in (False, True):
+            totals = []
+            for described in (True, False):
+                with self.subTest(failed=failed, described=described):
+                    value = snapshot()
+                    args = {"command": "python -m unittest PRIVATE-COMMAND"}
+                    if described:
+                        args["description"] = "PRIVATE-DESCRIPTION"
+                    records = {event["type"]: event["data"] for event in value["events"]}
+                    call = records["tool/call"]
+                    self.assertEqual(call["name"], "bash")
+                    call["arguments"] = json.dumps(args)
+                    content = records["assistant/message"]["message"]["content"]
+                    block = next(item for item in content if item.get("id") == call["callId"])
+                    block["arguments"] = call["arguments"]
+                    result = records["tool/result"]["message"]
+                    result.update(isError=failed, content=[{"type": "text", "text": "test failed" if failed else "OK"}])
+                    report, _ = build(value, privacy_mode="metrics")
+                    self.assertEqual(report["totals"]["tool_calls"], 1)
+                    self.assertEqual(report["totals"]["tool_failures"], int(failed))
+                    self.assertEqual(report["session_summaries"][0]["verification"]["successes"], int(not failed))
+                    self.assertNotRegex(json.dumps(report), r"PRIVATE-(COMMAND|DESCRIPTION)")
+                    totals.append(report["totals"])
+            self.assertEqual(len(totals), 2)
+            self.assertEqual(totals[0], totals[1])
 
 
 class ActionCardTests(unittest.TestCase):

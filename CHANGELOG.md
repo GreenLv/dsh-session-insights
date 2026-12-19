@@ -6,6 +6,21 @@
 
 Releases are listed newest first. The [archive](https://github.com/GreenLv/dsh-session-insights/blob/5b15ba6f3a3c8640359d70c26b0a4d27e4433825/CHANGELOG.md) records the detailed history through 0.10.0.
 
+## 0.11.0 - 2026-12-19
+
+Upgrade DSH to 0.3.0-rc.4 or later before installing this version. The plugin still reads existing V4 logs.
+
+### Upgrade and compatibility
+
+- Bash calls recorded without a description count the same as those with one. A host that restricts tool access can hide individual plugin tools.
+- The plugin can resume compatible 0.10.x runs. Finish pending standalone CLI runs with the old version or start fresh after upgrading. The CLI refreshes its local cache as needed.
+
+### Security
+
+- The full test host retains 27 upstream advisories (23 high and 4 moderate). The risk decision covers only this release’s reviewed host manifest, lockfile and findings.
+
+[Upgrade and security notes](docs/releases/v0.11.0.md)
+
 ## 0.10.1 - 2026-12-15
 
 The overview separates failed tool calls from the number of sessions affected. Open those sessions without losing your filters.

@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { createRequire } from "node:module";
 
-const expectedRange = ">=0.3.0-rc.2";
-const minimumAdmitted = "0.3.0-rc.2";
+const expectedRange = ">=0.3.0-rc.4";
+const minimumAdmitted = "0.3.0-rc.4";
 const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 
 // The official app-boot/market consumer evaluates DSH peer ranges with
@@ -22,6 +22,7 @@ const evaluatePluginCompatibility = (metadata) => {
 };
 
 test("market-facing DSH metadata matches the declared target range", () => {
+  assert.equal(packageJson.peerDependencies["@deepseek-ai/cordis"], "~4.2.1");
   assert.equal(packageJson.engines?.dsh, expectedRange);
   assert.equal(packageJson.dsh?.engines?.dsh, expectedRange);
 
@@ -34,14 +35,15 @@ test("market-facing DSH metadata matches the declared target range", () => {
   assert.ok(evaluatePluginCompatibility(packageJson).compatible);
 });
 
-test("version vector: rc.2 floor refuses older lines and below-floor prereleases, admits later releases", () => {
-  // Refused floors: the whole 0.2.x line, alpha.1, rc.1 and its build
+test("version vector: rc.4 floor refuses older lines and below-floor prereleases, admits later releases", () => {
+  // Refused floors: the whole 0.2.x line, alpha.1, rc.1 through rc.3 and their build
   // metadata, while the exact floor and later prereleases/releases pass.
   for (const version of [
     "0.2.0-rc.1", "0.2.0-rc.2", "0.2.0", "0.2.1-rc.1", "0.2.1-rc.2", "0.2.1-rc.5",
     "0.2.1", "0.2.2-0", "0.2.2-alpha", "0.2.2-alpha.2", "0.2.2-beta.1", "0.2.2-rc.0",
     "0.2.2-rc.1", "0.2.2-rc.2", "0.2.2-rc.3", "0.2.2-rc.4", "0.2.2-rc.5", "0.2.2-rc.6",
     "0.2.2", "0.2.3-rc.1", "0.3.0-alpha.1", "0.3.0-rc.1", "0.3.0-rc.1+build.7",
+    "0.3.0-rc.2", "0.3.0-rc.2+build.7", "0.3.0-rc.3", "0.3.0-rc.3+build.7",
   ])
     assert.ok(!admitted(version), version);
   // Admitted: the floor itself, later RCs, stable releases and far-future
@@ -49,7 +51,7 @@ test("version vector: rc.2 floor refuses older lines and below-floor prereleases
   // (range admission, never a whitelist).
   for (const version of [
     minimumAdmitted,
-    "0.3.0-rc.3",
+    "0.3.0-rc.5", "0.3.0-rc.10",
     "0.3.0",
     "0.3.1-rc.1",
     "0.4.0-rc.1",
@@ -64,7 +66,7 @@ test("version vector: rc.2 floor refuses older lines and below-floor prereleases
 test("official app-boot precedence: engines.dsh alone decides, peers are ignored", () => {
   // dsh-app-boot's unmetRequirements checks engines.dsh first and returns its
   // issues alone; peerDependencies are not consulted when engines.dsh exists.
-  const runtime = "0.3.0-rc.2";
+  const runtime = "0.3.0-rc.4";
   const manifest = {
     ...packageJson,
     peerDependencies: {...packageJson.peerDependencies, "@deepseek-ai/dsh-agent": "<0.0.1"},

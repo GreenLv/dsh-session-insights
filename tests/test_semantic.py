@@ -81,6 +81,20 @@ class SemanticTests(unittest.TestCase):
             self.assertNotIn("/sensitive-home", evidence)
             self.assertNotIn("sk-test-", evidence)
 
+    def test_cli_rejects_prior_target_even_when_analysis_rules_match(self):
+        from dsh_session_insights import semantic
+
+        with tempfile.TemporaryDirectory() as temp:
+            home, work = Path(temp) / "home", Path(temp) / "work"
+            write_session(home)
+            self.prepare(home, work, "--no-semantic-cache")
+            manifest = semantic.load_manifest(work)
+            self.assertEqual(manifest["target_dsh_version"], "0.3.0-rc.4")
+            manifest["target_dsh_version"] = "0.3.0-rc.2"
+            (work / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "输入身份不匹配"):
+                semantic.load_manifest(work)
+
     def test_metrics_skips_all_batches(self):
         with tempfile.TemporaryDirectory() as temp:
             home, work = Path(temp) / "home", Path(temp) / "work"

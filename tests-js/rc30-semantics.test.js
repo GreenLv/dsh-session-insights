@@ -20,8 +20,8 @@ const add = (s, type, data, extra = {}) => {
   return event
 }
 
-test('0.10.0 input identity targets DSH 0.3.0-rc.2', () => {
-  assert.equal(INPUT_IDENTITY.target_dsh_version, '0.3.0-rc.2')
+test('0.11.0 input identity targets DSH 0.3.0-rc.4', () => {
+  assert.equal(INPUT_IDENTITY.target_dsh_version, '0.3.0-rc.4')
   assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh030rc2.1')
   assert.equal(INPUT_IDENTITY.input_format_version, 4)
 })
@@ -218,5 +218,32 @@ test('collectSnapshots rejects sequence, length, inherited-boundary drift and ca
     }
     await assert.rejects(_test.collectSnapshots({sessionQuery: query}, options, controller.signal))
     assert.equal(releases, 1, mode)
+  }
+})
+
+test('rc.4 Bash results count the same with and without an execution description', () => {
+  for (const isError of [false, true]) {
+    const totals = []
+    for (const described of [true, false]) {
+      const s = base()
+      const args = {command: 'python -m unittest PRIVATE-COMMAND'}
+      if (described) args.description = 'PRIVATE-DESCRIPTION'
+      const call = s.events.find(e => e.type === 'tool/call').data
+      assert.equal(call.name, 'bash')
+      call.arguments = JSON.stringify(args)
+      s.events.find(e => e.type === 'assistant/message').data.message.content
+        .find(block => block.id === call.callId).arguments = call.arguments
+      const result = s.events.find(e => e.type === 'tool/result').data.message
+      result.isError = isError
+      result.content[0].text = isError ? 'test failed' : 'OK'
+      validateV4(s)
+      const {report} = buildReport([s], {...options, privacy: 'metrics'})
+      assert.equal(report.totals.tool_calls, 1)
+      assert.equal(report.totals.tool_failures, Number(isError))
+      assert.equal(report.totals.verification_successes, Number(!isError))
+      assert.doesNotMatch(JSON.stringify(report), /PRIVATE-(COMMAND|DESCRIPTION)/)
+      totals.push(report.totals)
+    }
+    assert.deepEqual(totals[0], totals[1])
   }
 })

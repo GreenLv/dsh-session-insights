@@ -148,7 +148,7 @@ DSH_V4_EXT_RECORD_TYPES = {
 # Host 0.2.2-rc.2 adds the team-mode lifecycle (`{ enabled: boolean }`) to the
 # same V4 format. It records team configuration/context only: it never counts
 # as a new user task, an authorization or a completion. The vocabulary is the
-# official rc.2 catalog exactly — there is no dual-host union or per-version
+# official rc.4 catalog exactly — there is no dual-host union or per-version
 # subset exemption: unknown required events keep the explicit rejection.
 DSH_RC2_RECORD_TYPES = {"team/mode"}
 # Host 0.3.0-rc.2 keeps format V4 and adds non-surface interaction records:

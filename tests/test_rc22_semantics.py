@@ -1,6 +1,6 @@
 """rc.2 semantic regressions: structured approval non-grants and team/mode.
 
-These tests exercise the analyzer contract changes for the sole DSH rc.2
+These tests exercise the analyzer contract changes for the DSH rc.2
 target: structured codes are matched by their persisted
 identity, never by success text, and team configuration never upgrades into
 user work, authorization or completion.
@@ -180,8 +180,8 @@ class ApprovalNonGrantTests(unittest.TestCase):
 class TeamModeTests(unittest.TestCase):
     """team/mode is team configuration/context, never user work."""
 
-    def test_identity_targets_rc2_semantics(self):
-        self.assertEqual(IDENTITY["target_dsh_version"], "0.3.0-rc.2")
+    def test_identity_tracks_host_separately_from_rc2_semantics(self):
+        self.assertEqual(IDENTITY["target_dsh_version"], "0.3.0-rc.4")
         self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh030rc2.1")
 
     def test_team_mode_is_counted_as_configuration(self):

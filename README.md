@@ -14,14 +14,14 @@ In this example, **18 tool calls failed** across **12 of 122 synthetic sessions*
 
 ## Quick start
 
-The 0.10.1 Bundle requires DSH `>=0.3.0-rc.2` and Node.js `^24.22.3 || >=26.13.1`. This excludes Node 25. The plugin runs without Python. Upgrade 0.3.0-rc.1 and older hosts before installing. The plugin uses the host’s Cordis runtime (`~4.2.0`).
+The 0.11.0 Bundle requires DSH `>=0.3.0-rc.4` and Node.js `^24.22.3 || >=26.13.1`. This excludes Node 25. The plugin runs without Python. Upgrade 0.3.0-rc.3 and older hosts before installing. The plugin uses the host’s Cordis runtime (`~4.2.1`).
 
-The full rc.2 host dependency tree retains known advisories. Review the [security policy](SECURITY.md#known-upstream-dependency-gap) before use.
+The full rc.4 host dependency tree retains known advisories. Review the [security policy](SECURITY.md#known-upstream-dependency-gap) before use.
 
 For DSH Web, run:
 
 ```bash
-dsh plugin --profile web add dsh-session-insights@0.10.1
+dsh plugin --profile web add dsh-session-insights@0.11.0
 dsh web
 ```
 
@@ -36,7 +36,7 @@ Open the returned `report.html` path in your browser. The plugin writes it and `
 **Desktop.** Install the same package with the official app's plugin controls. On macOS you can also use the app's bundled CLI:
 
 ```bash
-"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.10.1
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.11.0
 ```
 
 If a Windows reinstall fails with `EPERM` because files are in use, close Desktop and its child host before retrying. Then run the same slash command and open the returned HTML file.
@@ -88,7 +88,7 @@ Model analysis uses the report’s privacy mode unless you set `--analysis-priva
 
 Run directories hold the report and its evidence until you remove them. Type `/session-insights --cleanup RUN` to preview one run, then add `--confirm` to delete that run and its reports. The plugin only removes directories it marked as its own. If the agent requests cleanup through its tool, the host must ask you to approve it.
 
-### Large reports in 0.10.1
+### Large reports in 0.11.0
 
 The native plugin stops at 2,000 sessions or 64 MiB of cumulative UTF-8 JSON snapshots, whichever comes first. Disk size can differ. Narrow the date range or project first. To give Web more room, merge this entry into `$DSH_HOME/profiles/web/cordis.patch.yml` and restart the profile. Use the corresponding profile directory for other hosts.
 
@@ -105,9 +105,9 @@ Use `--max-sessions` and `--max-input-mib` to lower limits for one run. The prep
 
 ## DSH compatibility
 
-Version 0.10.1 targets DSH `0.3.0-rc.2`. The DSH compatibility check admits later host versions under the declared range. Each later host requires verification of its interfaces and package resolution. See the [0.10.1 upgrade notes](docs/releases/v0.10.1.md).
+Version 0.11.0 targets DSH `0.3.0-rc.4`. The DSH compatibility check admits later host versions under the declared range. Each later host requires verification of its interfaces and package resolution. See the [0.11.0 upgrade notes](docs/releases/v0.11.0.md).
 
-From 0.10.0, regenerate the report to see the new dashboard. Saved HTML keeps its original layout. The analyzer identity and cache format are unchanged. For versions before 0.10.0, finish any ongoing semantic analysis with the original version or start a fresh run after upgrading.
+The plugin can resume compatible semantic runs from 0.10.0 and 0.10.1 with their original scope. The standalone Python CLI checks the recorded host target. Finish pending CLI runs with the previous version or start a new run after upgrading. The CLI rebuilds its local analysis cache as needed. Existing V4 logs and saved reports stay intact.
 
 For a source installation, check out the intended release tag before running `dsh plugin --profile web add .` from that checkout.
 

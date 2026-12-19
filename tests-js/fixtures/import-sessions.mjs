@@ -1,4 +1,4 @@
-// Official rc.2 DeepSeek chat-export import harness for D02 regression tests.
+// Official rc.4 DeepSeek chat-export import harness for D02 regression tests.
 // The conversion runs the PUBLISHED official importer sources
 // (`@deepseek-ai/dsh-deepseek-chat-import/src/importer.ts`, copied verbatim out
 // of node_modules for test-only transpilation) against the official

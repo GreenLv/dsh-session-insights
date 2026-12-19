@@ -548,7 +548,8 @@ test('host-version growth alone keeps a valid run resumable', () =>
   scope(({ store, run }) => {
     prepare(store, run)
     const original = store.read(run, 'manifest.json')
-    store.write(run, 'manifest.json', {...original, target_dsh_version: '0.3.0-rc.1'})
+    store.write(run, 'manifest.json', {...original, target_dsh_version: '0.3.0-rc.2'})
     const m = loadManifest(store, run)
-    assert.equal(m.target_dsh_version, '0.3.0-rc.1')
+    assert.equal(m.target_dsh_version, '0.3.0-rc.2')
+    assert.equal(original.target_dsh_version, '0.3.0-rc.4')
   }))

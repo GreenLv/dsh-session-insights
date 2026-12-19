@@ -17,24 +17,24 @@ export const digest = value => createHash('sha256').update(value).digest('hex')
 
 // The single map of acceptance host targets. `primary` is the release
 // acceptance host and the only development/acceptance baseline: the exact
-// 0.3.0-rc.2 trees under tests/dsh-runtime and tests/dsh-host. There is no
-// compatibility queue: the supported floor is >=0.3.0-rc.2 (forward
-// compatibility by range — later hosts stay admitted by the range, rc.1 and
+// 0.3.0-rc.4 trees under tests/dsh-runtime and tests/dsh-host. There is no
+// compatibility queue: the supported floor is >=0.3.0-rc.4 (forward
+// compatibility by range — later hosts stay admitted by the range, rc.3 and
 // earlier are refused), and no historical-host test trees are maintained.
 export const HOST_TARGETS = Object.freeze({
-  primary: '0.3.0-rc.2',
+  primary: '0.3.0-rc.4',
   compatibility: Object.freeze([]),
 })
 // Back-compat export for tools not yet parameterized (tests, one-off checks):
 // the primary acceptance target.
 export const TARGET = HOST_TARGETS.primary
-export const MINIMUM_DSH_RANGE = '>=0.3.0-rc.2'
-export const PRODUCT_VERSION = '0.10.1'
-export const CORDIS_VERSION = '4.2.0'
+export const MINIMUM_DSH_RANGE = '>=0.3.0-rc.4'
+export const PRODUCT_VERSION = '0.11.0'
+export const CORDIS_VERSION = '4.2.1'
 // Exact test tree for the acceptance target. One plugin artifact targets this
 // host generation; range admission decides future hosts, never a whitelist.
 export const HOST_TREES = Object.freeze({
-  '0.3.0-rc.2': Object.freeze({runtime: 'tests/dsh-runtime', host: 'tests/dsh-host'}),
+  '0.3.0-rc.4': Object.freeze({runtime: 'tests/dsh-runtime', host: 'tests/dsh-host'}),
 })
 export function hostTree(version = TARGET) {
   const tree = HOST_TREES[version]

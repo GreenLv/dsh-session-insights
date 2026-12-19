@@ -1,9 +1,7 @@
 """Bounded V4 admission for the read-only CLI (not an upstream migrator)."""
-# `target_dsh_version` is the target identity of this analysis contract — the
-# host generation the reading rules were verified against. The supported
-# floor is >=0.3.0-rc.2: later hosts stay admitted by that range (forward
-# compatibility), rc.1 and earlier hosts are refused.
-IDENTITY = {"target_dsh_version": "0.3.0-rc.2", "input_format_version": 4, "analyzer_semantics": "v4-dsh030rc2.1"}
+# The CLI reads V4 data directly. Its target identifies the tested host
+# for new runs and cache entries. The analysis rules are unchanged.
+IDENTITY = {"target_dsh_version": "0.3.0-rc.4", "input_format_version": 4, "analyzer_semantics": "v4-dsh030rc2.1"}
 SURFACE = {"user/message", "assistant/message", "system/message", "developer/message", "tool/result"}
 
 def validate_records(records, known, *, physical=False):
