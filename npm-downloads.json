@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
   "renderer_version": 3,
-  "generated_at": "2026-12-19T10:15:33.394Z",
-  "data_through": "2026-12-18",
+  "generated_at": "2026-12-20T10:21:10.523Z",
+  "data_through": "2026-12-19",
   "period": {
     "start": "2026-08-22",
-    "end": "2026-12-18"
+    "end": "2026-12-19"
   },
   "title": "dsh-session-insights npm download history",
   "project": "dsh-session-insights",
@@ -16,7 +16,7 @@
       "label": "dsh-session-insights",
       "color": "#2563eb",
       "start": "2026-08-22",
-      "total": 11485,
+      "total": 11917,
       "downloads": [
         {
           "day": "2026-08-22",
@@ -610,8 +610,13 @@
         },
         {
           "day": "2026-12-18",
-          "downloads": 0,
-          "cumulative": 11485
+          "downloads": 113,
+          "cumulative": 11598
+        },
+        {
+          "day": "2026-12-19",
+          "downloads": 319,
+          "cumulative": 11917
         }
       ]
     }
@@ -1209,24 +1214,29 @@
     },
     {
       "day": "2026-12-18",
-      "downloads": 0,
-      "cumulative": 11485
+      "downloads": 113,
+      "cumulative": 11598
+    },
+    {
+      "day": "2026-12-19",
+      "downloads": 319,
+      "cumulative": 11917
     }
   ],
   "sources": [
     {
       "package": "dsh-session-insights",
       "start": "2026-08-22",
-      "end": "2026-12-18",
-      "range": "https://api.npmjs.org/downloads/range/2026-08-22:2026-12-18/dsh-session-insights",
-      "point": "https://api.npmjs.org/downloads/point/2026-08-22:2026-12-18/dsh-session-insights"
+      "end": "2026-12-19",
+      "range": "https://api.npmjs.org/downloads/range/2026-08-22:2026-12-19/dsh-session-insights",
+      "point": "https://api.npmjs.org/downloads/point/2026-08-22:2026-12-19/dsh-session-insights"
     }
   ],
-  "observation_through": "2026-12-18",
+  "observation_through": "2026-12-19",
   "settlement": {
     "mode": "latest-available-day",
     "latest_day_status": "provisional",
-    "stable_through": "2026-12-16",
+    "stable_through": "2026-12-17",
     "minimum_age_days": 2,
     "minimum_observation_span_hours": 12
   },
