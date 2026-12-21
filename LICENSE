@@ -24,6 +24,8 @@ The following files remain licensed under MIT:
 - src/dsh_session_insights/assets/dashboard.html
 - src/dsh_session_insights/messages.py
 - src/dsh_session_insights/semantic.py
+- tests-js/native-security.test.js
+- tests-js/package.test.js
 - tests-js/ru-locale.test.js
 - tests/test_dashboard_localization.py
 - tests/test_native_parity.py
