@@ -39,9 +39,10 @@
     "https://github.com/advisories/GHSA-xm6h-2993-3ch9"
   ],
   "expiry": "A product/host identity or manifest/lock change, new advisory or unreviewed vulnerability facts invalidate this decision. Scanner and capture failures remain failures.",
-  "note": "23 high and 4 moderate advisories affect 21 package entries in the full test host. Reachability was not established. The projection excludes derived effects and fixAvailable advice. Preserve the raw nonzero result. This decision excludes plugin, slim runtime and Python dependencies, new findings and scan failures.",
+  "note": "23 high and 4 moderate advisories affect 21 package entries in the full test host. Reachability was not established. The projection excludes derived effects and fixAvailable advice. Preserve the raw nonzero result. This decision excludes plugin, slim runtime and Python dependencies, new findings and scan failures. On 2026-12-21 npm reassigned only its numeric source ID and changed the entry order for GHSA-9239-v992-p74f. The two exact fingerprints represent identical reviewed vulnerability facts.",
   "report_projection": "npm-v2-findings-without-derived-advice/v1",
   "reviewed_findings_sha256": [
-    "f8ab1c6a5794c92ac72f2a5ca311960fc6760304ce896e2d077c13569c3a35dd"
+    "f8ab1c6a5794c92ac72f2a5ca311960fc6760304ce896e2d077c13569c3a35dd",
+    "33e310f4612c56d2b1884b2c556d0e2e68682a52b4d7e49bfcede7ff1f5c7b18"
   ]
 }
