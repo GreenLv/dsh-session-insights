@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/GreenLv/dsh-session-insights/actions/workflows/ci.yml/badge.svg)](https://github.com/GreenLv/dsh-session-insights/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/GreenLv/dsh-session-insights)](https://github.com/GreenLv/dsh-session-insights/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0 and MIT](https://img.shields.io/badge/license-MITNC--1.0%20%2B%20MIT-blue.svg)](LICENSE)
 
 在 DeepSeek Harness（DSH）里运行 `/session-insights`，生成一份可离线查看的会话报告。先看时间花在哪些项目上，再回到具体会话，检查工具失败和反复重试的原因。
 
@@ -146,4 +146,4 @@ $Cli = Join-Path $env:DSH_HOME 'tools\dsh-session-insights\venv\Scripts\dsh-sess
 
 图中统计的是 npm 下载请求，包含重复下载和自动化请求。
 
-[MIT 许可证](LICENSE)
+有权重新授权的后续版本内容采用 MITNC-1.0，包含第三方贡献的文件保留 MIT。具体范围见 [LICENSE](LICENSE)。已按 MIT 发布的版本不受影响。

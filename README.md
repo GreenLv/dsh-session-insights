@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/GreenLv/dsh-session-insights/actions/workflows/ci.yml/badge.svg)](https://github.com/GreenLv/dsh-session-insights/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/GreenLv/dsh-session-insights)](https://github.com/GreenLv/dsh-session-insights/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0 and MIT](https://img.shields.io/badge/license-MITNC--1.0%20%2B%20MIT-blue.svg)](LICENSE)
 
 Run `/session-insights` in DeepSeek Harness (DSH) to turn your session history into an offline HTML report. See where you spent time across projects, then open individual sessions to investigate tool failures and retries.
 
@@ -146,4 +146,4 @@ The CLI reads `session.v4.jsonl` or `session.v4.jsonl.zstd`. Migrate older logs 
 
 The chart counts npm download requests, which can include repeated downloads and automation.
 
-[MIT License](LICENSE)
+This repository uses MITNC-1.0 for eligible new revisions and MIT for the files that contain third-party contributions. See [LICENSE](LICENSE) for the exact scope. Previously published MIT versions are unchanged.

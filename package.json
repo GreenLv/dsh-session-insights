@@ -68,7 +68,7 @@
     "session-insights",
     "developer-tools"
   ],
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "devDependencies": {
     "semver": "^7.7.3",
     "typescript": "5.9.3"

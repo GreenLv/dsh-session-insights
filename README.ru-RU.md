@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/GreenLv/dsh-session-insights/actions/workflows/ci.yml/badge.svg)](https://github.com/GreenLv/dsh-session-insights/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/GreenLv/dsh-session-insights)](https://github.com/GreenLv/dsh-session-insights/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0 and MIT](https://img.shields.io/badge/license-MITNC--1.0%20%2B%20MIT-blue.svg)](LICENSE)
 
 Выполните `/session-insights` в DeepSeek Harness (DSH), чтобы получить HTML-отчёт о сессиях для просмотра офлайн. Сравните, сколько времени заняли разные проекты, и найдите сессии, в которых вызовы инструментов завершались ошибкой или повторялись.
 
@@ -146,4 +146,4 @@ $Cli = Join-Path $env:DSH_HOME 'tools\dsh-session-insights\venv\Scripts\dsh-sess
 
 График показывает число запросов на загрузку из npm, включая повторные и автоматические загрузки.
 
-[Лицензия MIT](LICENSE)
+Для новых редакций, которые можно перелицензировать, применяется MITNC-1.0. Файлы со сторонними вкладами остаются под MIT. Точная область действия указана в [LICENSE](LICENSE). Ранее выпущенные версии под MIT не меняются.
