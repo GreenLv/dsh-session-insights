@@ -1,0 +1,12 @@
+[
+  {"tool":"pwsh","text":"OK","outcome":"success"},
+  {"tool":"pwsh","text":"test failed","error":true,"outcome":"failure"},
+  {"tool":"pwsh","text":"10 tests passed\r\n[still running after 1000ms; moved to background job pwsh-0123456789abcdef]","outcome":"unknown"},
+  {"tool":"pwsh","text":"[still running after 1.5ms; moved to background job pwsh-0123456789abcdef]","outcome":"unknown"},
+  {"tool":"bash","text":"[still running after 1e-7ms; moved to background job bash-0123456789abcdef]","outcome":"unknown"},
+  {"tool":"bash","text":"Exit code: 1\n[still running after 30000ms; moved to background job bash-0123456789abcdef]","outcome":"unknown"},
+  {"tool":"pwsh","text":"[still running after 500ms; moved to background job pwsh-0123456789abcdef]","error":true,"outcome":"failure"},
+  {"tool":"pwsh","text":"[still running after 500ms; moved to background job pwsh-0123456789abcdef]\nOK","outcome":"success"},
+  {"tool":"bash","text":"[still running after 50ms; moved to background job ]","outcome":"success"},
+  {"tool":"read","text":"[still running after 50ms; moved to background job bash-0123456789abcdef]","outcome":"success"}
+]

@@ -20,9 +20,9 @@ const add = (s, type, data, extra = {}) => {
   return event
 }
 
-test('0.11.0 input identity targets DSH 0.3.0-rc.4', () => {
-  assert.equal(INPUT_IDENTITY.target_dsh_version, '0.3.0-rc.4')
-  assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh030rc2.1')
+test('0.11.1 input identity targets DSH 0.3.0-rc.5', () => {
+  assert.equal(INPUT_IDENTITY.target_dsh_version, '0.3.0-rc.5')
+  assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh030rc5.1')
   assert.equal(INPUT_IDENTITY.input_format_version, 4)
 })
 
@@ -246,4 +246,46 @@ test('rc.4 Bash results count the same with and without an execution description
     }
     assert.deepEqual(totals[0], totals[1])
   }
+})
+
+const shellCases = JSON.parse(readFileSync(new URL('../tests/fixtures/rc5-shell-results.json', import.meta.url), 'utf8'))
+test('rc.5 shell handoff is neither a verification result nor a job settlement', () => {
+  for (const row of shellCases) for (const described of [true, false]) {
+    const s = base()
+    const call = s.events.find(e => e.type === 'tool/call').data
+    const args = {command: 'python -m unittest PRIVATE-COMMAND'}
+    if (described) args.description = 'PRIVATE-DESCRIPTION'
+    const block = s.events.find(e => e.type === 'assistant/message').data.message.content.find(b => b.id === call.callId)
+    call.name = block.name = row.tool
+    call.arguments = block.arguments = JSON.stringify(args)
+    const result = s.events.find(e => e.type === 'tool/result').data.message
+    result.isError = row.error ?? false
+    result.content[0].text = row.text
+    validateV4(s)
+    const {report, sessions} = buildReport([s], options)
+    const item = sessions[0].messages.find(m => m.tool_facts)
+    assert.equal(item.tool_facts.outcome, row.outcome, row.text)
+    assert.equal(report.totals.tool_calls, 1)
+    assert.equal(report.totals.tool_failures, Number(!!row.error))
+    assert.equal(report.totals.verification_successes, Number(row.outcome === 'success'))
+    assert.equal(report.totals.verification_failures, Number(row.outcome === 'failure'))
+    assert.equal(report.session_summaries[0].jobs.settled, 0)
+    if (row.outcome === 'unknown') assert.doesNotMatch(item.text, /10 tests passed|Exit code: 1|0123456789abcdef/)
+    const metrics = buildReport([s], {...options, privacy: 'metrics'}).report
+    assert.doesNotMatch(JSON.stringify(metrics), /PRIVATE-(COMMAND|DESCRIPTION)|0123456789abcdef/)
+  }
+})
+
+test('a nested pwsh handoff stays unknown after the job settles', () => {
+  const s = base()
+  const inner = {rootCallId: 'fixture-call-1', parentCallId: 'fixture-call-1', subCallId: 'nested', name: 'pwsh', arguments: 'npm test'}
+  add(s, 'tool/ptc-dispatch-start', inner)
+  add(s, 'tool/ptc-dispatch', {...inner, isError: false, content: [{type: 'text', text: shellCases.find(r => r.outcome === 'unknown').text}]})
+  const job = {jobId: 'pwsh-0123456789abcdef', owner: s.session.id, kind: 'pwsh', label: 'test', startedAt: options.now - 900}
+  add(s, 'job/registered', job)
+  add(s, 'job/settled', {...job, finishedAt: options.now - 800, status: 'completed', cause: 'producer', producerReported: true})
+  const {report, sessions} = buildReport([s], options)
+  assert.equal(sessions[0].messages.find(m => m.tool_facts?.tool === 'pwsh').tool_facts.outcome, 'unknown')
+  assert.equal(report.session_summaries[0].jobs.settled, 1)
+  assert.equal(report.totals.verification_successes, 1) // Only the original foreground test.
 })

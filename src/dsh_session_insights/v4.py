@@ -1,7 +1,7 @@
 """Bounded V4 admission for the read-only CLI (not an upstream migrator)."""
 # The CLI reads V4 data directly. Its target identifies the tested host
-# for new runs and cache entries. The analysis rules are unchanged.
-IDENTITY = {"target_dsh_version": "0.3.0-rc.4", "input_format_version": 4, "analyzer_semantics": "v4-dsh030rc2.1"}
+# for new runs and cache entries.
+IDENTITY = {"target_dsh_version": "0.3.0-rc.5", "input_format_version": 4, "analyzer_semantics": "v4-dsh030rc5.1"}
 SURFACE = {"user/message", "assistant/message", "system/message", "developer/message", "tool/result"}
 
 def validate_records(records, known, *, physical=False):

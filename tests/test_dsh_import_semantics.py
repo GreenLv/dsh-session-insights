@@ -1,4 +1,4 @@
-"""D02 differential regression on sessions imported by the official rc.4 importer.
+"""D02 differential regression on sessions imported by the official rc.5 importer.
 
 The JS harness (tests-js/fixtures/import-sessions.mjs) runs the published
 `@deepseek-ai/dsh-deepseek-chat-import` importer sources over the official
@@ -58,9 +58,9 @@ class DshImportSemanticsTests(unittest.TestCase):
         self.assertEqual(output.returncode, 0, output.stderr)
         return json.loads(output.stdout)["report"]
 
-    def test_importer_identity_is_exact_rc4_package(self):
+    def test_importer_identity_is_exact_rc5_package(self):
         self.assertEqual(self.importer["name"], "@deepseek-ai/dsh-deepseek-chat-import")
-        self.assertEqual(self.importer["version"], "0.3.0-rc.4")
+        self.assertEqual(self.importer["version"], "0.3.0-rc.5")
 
     def test_imported_sessions_carry_workspace_cwd_and_full_turns(self):
         workspace_path = json.loads(self.harness_output.stdout)["workspace_path"]

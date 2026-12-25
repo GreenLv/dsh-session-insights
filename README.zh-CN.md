@@ -14,14 +14,16 @@
 
 ## 安装并生成第一份报告
 
-0.11.0 插件包（Bundle）要求 DSH `>=0.3.0-rc.4` 和 Node.js `^24.22.3 || >=26.13.1`，不支持 Node 25。安装插件无需 Python。0.3.0-rc.3 及更早宿主请先升级。插件使用宿主提供的 Cordis 运行时（`~4.2.1`）。
+0.11.1 插件支持 DSH `0.3.0-rc.5` 及更高版本。仍在使用 rc.4 的用户可先保留 DSI 0.11.0，等宿主升级后再更新插件。插件使用宿主提供的 Cordis 运行时（`~4.2.1`），要求 Node.js `^24.22.3 || >=26.13.1`，不支持 Node 25。安装插件无需 Python。
 
-rc.4 完整宿主仍有已知依赖漏洞。使用前请阅读[安全说明](SECURITY.md#known-upstream-dependency-gap)。
+如果还有使用模型的语义分析正在进行，请先用原版插件或命令行工具完成，或在升级后重新开始。
+
+rc.5 完整宿主的依赖仍有已知漏洞。使用前请阅读[安全说明](SECURITY.md#known-upstream-dependency-gap)。
 
 使用 DSH Web 时，在终端执行：
 
 ```bash
-dsh plugin --profile web add dsh-session-insights@0.11.0
+dsh plugin --profile web add dsh-session-insights@0.11.1
 dsh web
 ```
 
@@ -36,7 +38,7 @@ dsh web
 **官方桌面版。** 在应用的插件管理界面安装同一个包。macOS 也可以用应用自带的命令行工具：
 
 ```bash
-"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.11.0
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.11.1
 ```
 
 Windows 上如果重装时因文件占用报 `EPERM`，先退出桌面应用和它启动的宿主进程再试。安装后在消息框运行上面的命令，用浏览器打开报告。
@@ -83,12 +85,12 @@ Windows 上如果重装时因文件占用报 `EPERM`，先退出桌面应用和�
 
 - `--project` 使用绝对路径，例如 `/path/to/project` 或 Windows 上的 `C:/path/to/project`。路径包含空格时用双引号括起来。筛选范围包括指定目录及其所有子目录。
 - 报告的日期和时段默认按宿主时区统计。可用 `--report-timezone Asia/Shanghai` 或 `--report-timezone UTC+08:00` 指定时区。
-- 用 `--resume --workdir RUN` 继续模型分析，天数、项目、语言、时区、分析深度和隐私设置须与该次运行相同。匹配到多个运行时，按提示指定目录。模型输出修正一次后仍不合格时，流程可保留一份标记为回退结果的本地报告。
+- 用发起任务的版本运行 `--resume --workdir RUN` 继续模型分析。天数、项目、语言、时区、分析深度和隐私设置须与该次运行相同。匹配到多个运行时，按提示指定目录。模型输出修正一次后仍不合格时，流程可保留一份标记为回退结果的本地报告。
 - 对于命令直接生成的报告，`--no-open` 让命令只返回文件路径。需要查看时自行打开 HTML。
 
 报告和证据会保存在各自的运行目录。先输入 `/session-insights --cleanup RUN` 预览，再加 `--confirm` 删除这一次运行和它的报告。清理只接受插件标记过的目录。如果由智能体调用清理工具，宿主必须向你请求批准。
 
-### 0.11.0 如何分析较大的会话集
+### 如何分析较大的会话集
 
 原生插件默认最多读取 2,000 个会话，入选快照按 UTF-8 JSON 累计最多 64 MiB。磁盘占用不等于输入大小。超限时可先缩短时间范围或指定项目。如果要扩大 Web 的分析范围，把以下条目合并到 `$DSH_HOME/profiles/web/cordis.patch.yml`，然后重启该宿主。其他宿主请使用对应的配置目录。
 
@@ -105,9 +107,9 @@ Windows 上如果重装时因文件占用报 `EPERM`，先退出桌面应用和�
 
 ## DSH 兼容性
 
-0.11.0 以 DSH `0.3.0-rc.4` 为验收目标。DSH 兼容性检查按声明范围允许后续宿主版本准入，实际版本需单独验证接口和包解析。详见 [0.11.0 升级说明](docs/releases/v0.11.0.md)。
+0.11.1 的验收目标为 DSH `0.3.0-rc.5`。后续宿主版本符合安装范围，实际接口和包解析仍需单独验证。详见 [0.11.1 升级说明](docs/releases/v0.11.1.md)。
 
-插件可以按原来的分析范围继续 0.10.0 和 0.10.1 中兼容的语义分析。独立 Python 命令行工具还会核对任务记录的宿主版本，请用旧版完成进行中的命令行分析，或在升级后新建任务。命令行工具会按需重建本地分析缓存。原有 V4 日志和已保存的报告不受影响。
+命令行工具会按需重建本地分析缓存。已有的 V4 日志和已保存的报告无需迁移。
 
 从源码安装时，请先检出所需的发布标签，再在该目录运行 `dsh plugin --profile web add .`。
 

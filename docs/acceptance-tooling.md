@@ -1,15 +1,15 @@
 # Acceptance tooling and CI coverage
 
 The source CI runs the Python suite for each declared OS/Python combination.
-Every cell installs and names the single current rc.4 runtime
-(`tests/dsh-runtime`, exact `0.3.0-rc.4`); there is no separate compatibility
+Every cell installs and names the single current rc.5 runtime
+(`tests/dsh-runtime`, exact `0.3.0-rc.5`); there is no separate compatibility
 runtime and no compatibility lane. The Node suite runs in each DSH contract
 cell. The contract cells cover the Node 24.22.3 floor on Linux, macOS and
-Windows plus one Linux Node 26.13.1 probe of the same rc.4 host.
+Windows plus one Linux Node 26.13.1 probe of the same rc.5 host.
 Target-sensitive tests check the resolved package identity; a matrix label
 alone is not evidence of the runtime actually used.
 
-The dependency audit binds root production/full, the exact rc.4 runtime/host trees, and Python separately. Root and runtime findings fail. A host finding requires an explicit maintainer decision bound to the current product/host version, manifest/lock hashes and reviewed report. Earlier decisions are historical. On 2026-12-19 the maintainer accepted 27 advisories for the reviewed DSI 0.11.0 and DSH 0.3.0-rc.4 host inputs only. The raw host scan retains exit 1 and the result is `accepted_known_risk`. Scanner errors, missing captures, changed inputs and unreviewed findings fail.
+The dependency audit binds root production/full, the exact rc.5 runtime/host trees, and Python separately. Root and runtime findings fail. A host finding requires an explicit maintainer decision bound to the current product/host version, manifest/lock hashes and reviewed report. Earlier decisions are historical. On 2026-12-25 the maintainer accepted 27 advisories for the reviewed DSI 0.11.1 and DSH 0.3.0-rc.5 host inputs only. The raw host scan retains exit 1 and the result is `accepted_known_risk`. Scanner errors, missing captures, changed inputs and unreviewed findings fail.
 
 The registry contract runs the seven plugin tools on the native registry and through the programmatic tool calling (PTC) SDK. The native step captures its declarations when created. PTC binds its SDK when the prompt is assembled. The checks use synthetic responses and no model. They verify that cancellation stops new tool dispatches and that the Agent releases its retained process. Unmounting a registry alone does not cancel arbitrary timers in a retained Node process. Profile checks that invoke definitions directly verify plugin behavior separately.
 

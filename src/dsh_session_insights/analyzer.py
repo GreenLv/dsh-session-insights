@@ -36,7 +36,7 @@ from .v4 import IDENTITY, validate_records
 
 SCHEMA_VERSION = 1
 SCHEMA_ID = "dsh-session-insights/1"
-ANALYZER_VERSION = "0.10.0-v4-dsh030rc2.1"
+ANALYZER_VERSION = "0.11.1-v4-dsh030rc5.1"
 FAILURE_RULE_VERSION = "5.1.0"
 # Bumped whenever the selected log generation or the parse rules that feed a
 # cached session change, so a stale cache cannot mask a generation upgrade.
@@ -51,7 +51,8 @@ FAILURE_RULE_VERSION = "5.1.0"
 # 15: 0.10.0 targets DSH 0.3.0-rc.2: action-card and workspace-root records,
 #     workspace transitions, duplicate snapshot handling and
 #     message validation change cached session content.
-DETERMINISTIC_CACHE_VERSION = 15
+# 16: Shell commands moved to the background no longer count as verified.
+DETERMINISTIC_CACHE_VERSION = 16
 ROLE_NAMES = ("root_task", "task_subagent", "action_reviewer", "unknown_system_rollout")
 
 # Session-log generations understood by this reader. Native V3 is the current
@@ -148,7 +149,7 @@ DSH_V4_EXT_RECORD_TYPES = {
 # Host 0.2.2-rc.2 adds the team-mode lifecycle (`{ enabled: boolean }`) to the
 # same V4 format. It records team configuration/context only: it never counts
 # as a new user task, an authorization or a completion. The vocabulary is the
-# official rc.4 catalog exactly — there is no dual-host union or per-version
+# official rc.5 catalog exactly — there is no dual-host union or per-version
 # subset exemption: unknown required events keep the explicit rejection.
 DSH_RC2_RECORD_TYPES = {"team/mode"}
 # Host 0.3.0-rc.2 keeps format V4 and adds non-surface interaction records:
@@ -269,6 +270,7 @@ EXIT_CODE_RE = re.compile(
     r"(?:exit[_ ]code|exited with code|process exited with code)\D{0,8}(-?\d+)",
     re.IGNORECASE,
 )
+SHELL_HANDOFF_RE = re.compile(r"(?:^|\n)\[still running after [0-9]+(?:\.[0-9]+)?(?:e[+-]?[0-9]+)?ms; moved to background job [^\]\s]+\](?:\r?\n)*$")
 RUNTIME_EXIT_LINE_RE = re.compile(r"^(?:Process exited with code|Exit code:|exit_code\s*[:=])\s*(-?\d+)\s*$", re.IGNORECASE)
 RUNTIME_SUCCESS_LINE_RE = re.compile(r"^(?:Script completed|Command completed)$")
 RUNTIME_FAILURE_LINE_RE = re.compile(r"^(?:Script failed|Command failed)$", re.IGNORECASE)
@@ -1122,6 +1124,14 @@ def structured_outcome(value: Any) -> tuple[str, int | None]:
 def analyze_tool_output(value: Any, call: dict[str, Any]) -> dict[str, Any]:
     outcome, exit_code = structured_outcome(value)
     text = output_text(value)
+    # The tool returned a job handle. Partial stdout cannot establish the command's outcome.
+    moved_to_background = (
+        call.get("tool") in {"bash", "pwsh"} and outcome != "failure"
+        and exit_code is None and SHELL_HANDOFF_RE.search(text) is not None
+    )
+    if moved_to_background:
+        outcome = "unknown"
+        text = ""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     runtime_exit_codes = [int(match.group(1)) for line in lines if (match := RUNTIME_EXIT_LINE_RE.fullmatch(line))]
     if outcome == "unknown":
@@ -1166,6 +1176,7 @@ def analyze_tool_output(value: Any, call: dict[str, Any]) -> dict[str, Any]:
     return {
         "outcome": outcome,
         "exit_code": exit_code,
+        "moved_to_background": moved_to_background,
         "structured_failure": structured_failure,
         "text_error_signal": text_signal,
         "diagnostic_nonzero": diagnostic_nonzero,
@@ -1641,7 +1652,7 @@ def add_semantic_tool_evidence(
     detailed = call.get("verification") or call.get("state_change") or analysis.get("outcome") == "failure" or call.get("git_commit")
     if not detailed and call.get("group", "other") == "other":
         return
-    include_output = detailed and call.get("group") != "mcp"
+    include_output = detailed and call.get("group") != "mcp" and not analysis.get("moved_to_background")
     summary = tool_evidence_summary(value if include_output else "", call, analysis, config)
     if not summary:
         return

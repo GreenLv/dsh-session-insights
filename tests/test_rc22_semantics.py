@@ -180,9 +180,9 @@ class ApprovalNonGrantTests(unittest.TestCase):
 class TeamModeTests(unittest.TestCase):
     """team/mode is team configuration/context, never user work."""
 
-    def test_identity_tracks_host_separately_from_rc2_semantics(self):
-        self.assertEqual(IDENTITY["target_dsh_version"], "0.3.0-rc.4")
-        self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh030rc2.1")
+    def test_current_host_and_analysis_identity(self):
+        self.assertEqual(IDENTITY["target_dsh_version"], "0.3.0-rc.5")
+        self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh030rc5.1")
 
     def test_team_mode_is_counted_as_configuration(self):
         rows = base_rows()

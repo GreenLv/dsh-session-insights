@@ -259,11 +259,12 @@ export function analyzeTool(value, call = {}) {
         outcome = 'success'
     }
   }
-  const text = outputText(value),
-    lines = text
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean)
+  const text = outputText(value)
+  // A successful handoff says nothing about the command's eventual exit status.
+  const movedToBackground = (call.tool === 'bash' || call.tool === 'pwsh') &&
+    outcome !== 'failure' && exit === null && test('SHELL_HANDOFF_RE', text)
+  if (movedToBackground) outcome = 'unknown'
+  const lines = movedToBackground ? [] : text.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
   const codes = lines.flatMap((line) => {
     const m = line.match(regex('RUNTIME_EXIT_LINE_RE'))
     return m ? [Number(m[1])] : []
@@ -315,6 +316,7 @@ export function analyzeTool(value, call = {}) {
   return {
     outcome,
     exit_code: exit,
+    moved_to_background: movedToBackground,
     structured_failure: failure,
     diagnostic_nonzero: diagnostic,
     text_error_signal: !!textCause,
@@ -1253,7 +1255,7 @@ export function parseSnapshot(snapshot, opts, coverage) {
           state_change: !!call.state_change,
           git_commit: !!call.git_commit,
         }
-        const lines = !detailed || call.content_dump || call.group === 'mcp'
+        const lines = !detailed || call.content_dump || call.group === 'mcp' || a.moved_to_background
           ? []
           : txt
               .split(/\r?\n/)
@@ -2177,7 +2179,7 @@ export function buildReport(snapshots, input = {}) {
   const report = {
     schema: 'dsh-session-insights/1',
     schema_version: 1,
-    analyzer_version: '0.10.0-v4-dsh030rc2.1',
+    analyzer_version: '0.11.1-v4-dsh030rc5.1',
     product: 'dsh-session-insights',
     runtime: 'dsh',
     generated_at: new Date(opts.now).toISOString(),

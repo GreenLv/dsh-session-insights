@@ -6,9 +6,28 @@
 
 Releases are listed newest first. The [archive](https://github.com/GreenLv/dsh-session-insights/blob/5b15ba6f3a3c8640359d70c26b0a4d27e4433825/CHANGELOG.md) records the detailed history through 0.10.0.
 
+## 0.11.1 - 2026-12-25
+
+Supports DSH 0.3.0-rc.5 and later. The verification target is 0.3.0-rc.5.
+
+### Fixes
+
+- Reports count `pwsh` calls even when the log has no `description`.
+- When Bash or PowerShell moves a command to the background, the handoff alone no longer counts as a successful or failed verification. Explicit failures still count, and background job outcomes are tracked separately.
+
+### Upgrade and compatibility
+
+- Keep DSI 0.11.0 while using DSH 0.3.0-rc.4. Finish pending model-assisted analyses with their original DSI version, or start fresh after upgrading. Existing reports and V4 logs remain usable.
+
+### Security
+
+- The full test host still has 27 upstream advisories (23 high and 4 moderate). The risk decision applies only to this release’s exact reviewed host manifest, lockfile and findings.
+
+[Upgrade and security notes](docs/releases/v0.11.1.md)
+
 ## 0.11.0 - 2026-12-19
 
-Upgrade DSH to 0.3.0-rc.4 or later before installing this version. The plugin still reads existing V4 logs.
+Supports DSH 0.3.0-rc.4 and later. Acceptance used 0.3.0-rc.4. The plugin still reads existing V4 logs.
 
 ### Upgrade and compatibility
 
@@ -22,6 +41,8 @@ Upgrade DSH to 0.3.0-rc.4 or later before installing this version. The plugin st
 [Upgrade and security notes](docs/releases/v0.11.0.md)
 
 ## 0.10.1 - 2026-12-15
+
+Supports DSH 0.3.0-rc.2 and later. Acceptance used 0.3.0-rc.2.
 
 The overview separates failed tool calls from the number of sessions affected. Open those sessions without losing your filters.
 
@@ -37,7 +58,7 @@ The overview separates failed tool calls from the number of sessions affected. O
 
 ### Upgrade and compatibility
 
-- Regenerate reports after upgrading. Saved HTML keeps its old layout. Host requirements, analyzer identity and cache format are unchanged from 0.10.0.
+- Regenerate reports after upgrading. Saved HTML keeps its old layout. The analyzer identity and cache format are unchanged from 0.10.0.
 - Coming from before 0.10.0? Finish active semantic runs in the original version or start fresh after upgrading.
 
 ### Security
@@ -48,11 +69,11 @@ The overview separates failed tool calls from the number of sessions affected. O
 
 ## 0.10.0 - 2026-12-15
 
-DSH 0.3.0-rc.2 is the new minimum. Finish any active semantic analysis with its original version, or start a fresh run after upgrading. Saved reports still open.
+Supports DSH 0.3.0-rc.2 and later. Acceptance used 0.3.0-rc.2. Finish any active semantic analysis with its original version, or start a fresh run after upgrading. Saved reports still open.
 
 ### Upgrade and compatibility
 
-- Use Node.js `^24.22.3 || >=26.13.1` and Cordis `~4.2.0`. Node.js 25 is unsupported. The standalone CLI rebuilds outdated caches. Later DSH versions can install within the declared range. Acceptance used 0.3.0-rc.2.
+- Use Node.js `^24.22.3 || >=26.13.1` and Cordis `~4.2.0`. Node.js 25 is unsupported. The standalone CLI rebuilds outdated caches.
 
 ### Fixes
 
@@ -67,6 +88,8 @@ DSH 0.3.0-rc.2 is the new minimum. Finish any active semantic analysis with its 
 
 ## 0.9.0 - 2026-12-12
 
+Supports DSH 0.2.2-rc.5 and later.
+
 Find the sessions behind a tool outcome, then search, page through and export the filtered results in the offline report.
 
 ### Improvements
@@ -79,7 +102,7 @@ Find the sessions behind a tool outcome, then search, page through and export th
 
 ### Upgrade and compatibility
 
-- The minimum host stays at DSH 0.2.2-rc.5. Start a fresh semantic run after upgrading to the new analysis identity `v4-dsh022rc5.2`.
+- Start a fresh semantic run after upgrading to the new analysis identity `v4-dsh022rc5.2`.
 
 ### Security
 
@@ -89,7 +112,7 @@ Find the sessions behind a tool outcome, then search, page through and export th
 
 ## 0.8.3 - 2026-11-20
 
-Reports count completion and search usage more precisely. This version raises the minimum host to DSH 0.2.2-rc.5.
+Supports DSH 0.2.2-rc.5 and later. Reports count completion and search usage more precisely.
 
 ### Fixes
 
@@ -108,11 +131,11 @@ Reports count completion and search usage more precisely. This version raises th
 
 ## 0.8.2 - 2026-11-15
 
-This release verifies imported DeepSeek conversations and source-log preservation on DSH 0.2.2-rc.3.
+Supports DSH 0.2.2-rc.3 and later. Acceptance on 0.2.2-rc.3 covered imported DeepSeek conversations and source-log preservation.
 
 ### Upgrade and compatibility
 
-- Upgrade DSH to at least 0.2.2-rc.3 before installing. This version was tested on rc.3, with Node.js `>=24.9.0`, Cordis `~4.1.0` and Python `>=3.11`. Finish 0.8.1 semantic runs with that version or start a fresh run. Saved reports still open, and old caches rebuild from source.
+- Use Node.js `>=24.9.0`, Cordis `~4.1.0` and Python `>=3.11`. Finish 0.8.1 semantic runs with that version or start a fresh run. Saved reports still open, and old caches rebuild from source.
 
 ### Improvements
 
@@ -126,6 +149,8 @@ This release verifies imported DeepSeek conversations and source-log preservatio
 
 ## 0.8.1 - 2026-11-13
 
+Supports DSH 0.2.2-rc.2 and later. Acceptance used 0.2.2-rc.2.
+
 Reports distinguish a cancelled or unavailable approval from an execution failure and keep separate evidence for each blocked call.
 
 ### Fixes
@@ -135,7 +160,7 @@ Reports distinguish a cancelled or unavailable approval from an execution failur
 
 ### Upgrade and compatibility
 
-- Upgrade DSH to at least 0.2.2-rc.2. This version was tested on rc.2, with Node.js `>=24.9.0` and Cordis `~4.1.0`. Start a fresh semantic run or finish the active run with its original version. Saved reports and logs remain available.
+- Use Node.js `>=24.9.0` and Cordis `~4.1.0`. Start a fresh semantic run or finish the active run with its original version. Saved reports and logs remain available.
 
 ### Security
 
@@ -145,6 +170,8 @@ Reports distinguish a cancelled or unavailable approval from an execution failur
 
 ## 0.8.0 - 2026-11-07
 
+Supports DSH 0.2.2-rc.1 and later.
+
 Reports now count caller cancellation separately, including for `run_code` and its nested calls. Calls that have started may leave side effects.
 
 ### Improvements
@@ -153,7 +180,7 @@ Reports now count caller cancellation separately, including for `run_code` and i
 
 ### Upgrade and compatibility
 
-- Upgrade DSH to at least 0.2.2-rc.1. This release uses Node.js `>=24.9.0` and Cordis `~4.1.0`. Update separately installed CLI and Skill copies through their managed installer.
+- Use Node.js `>=24.9.0` and Cordis `~4.1.0`. Update separately installed CLI and Skill copies through their managed installer.
 - Finish earlier semantic runs with the original version, or begin a new one. Saved reports and V4 logs remain usable. The CLI rebuilds old caches from source.
 
 ### Security
@@ -164,6 +191,8 @@ Reports now count caller cancellation separately, including for `run_code` and i
 
 ## 0.7.0 - 2026-11-03
 
+Supports DSH 0.2.1-rc.2 and later. The primary test host was 0.2.1-rc.5. Compatibility tests also covered 0.2.1-rc.2.
+
 Russian is now available throughout the reporting workflow. Semantic runs started with 0.6.1 remain resumable.
 
 ### Improvements
@@ -172,7 +201,7 @@ Russian is now available throughout the reporting workflow. Semantic runs starte
 
 ### Upgrade and compatibility
 
-- DSH 0.2.1-rc.2 remains the minimum and was tested for compatibility. The primary test host is 0.2.1-rc.5. Saved reports still open, and old CLI caches rebuild from source.
+- Saved reports still open, and old CLI caches rebuild from source.
 
 ### Security
 
@@ -181,6 +210,8 @@ Russian is now available throughout the reporting workflow. Semantic runs starte
 [#2](https://github.com/GreenLv/dsh-session-insights/pull/2) · [0.7.0 release notes](docs/releases/v0.7.0.md)
 
 ## 0.6.1 - 2026-10-26
+
+Supports DSH 0.2.1-rc.2 and later. The primary test host was 0.2.1-rc.3.
 
 Report writing, model data and run cleanup have tighter safeguards. Start a new analysis after upgrading.
 
@@ -197,13 +228,15 @@ Report writing, model data and run cleanup have tighter safeguards. Start a new 
 
 ### Upgrade and compatibility
 
-- DSH 0.2.1-rc.2 is the minimum and 0.2.1-rc.3 is the primary test host. Saved reports still open and outdated caches are ignored.
+- Saved reports still open and outdated caches are ignored.
 
 [security policy at v0.6.1](https://github.com/GreenLv/dsh-session-insights/blob/v0.6.1/SECURITY.md#known-upstream-dependency-gap-in-061) · [release acceptance record](docs/acceptance/v0.6.1-release.md) · [published 0.6.1 changelog](https://github.com/GreenLv/dsh-session-insights/blob/v0.6.1/CHANGELOG.md#061---2026-10-26)
 
 <a name="060"></a>
 
 ## 0.6.0 - 2026-10-18
+
+Supports DSH 0.2.1-rc.2 and later.
 
 Reports show what happened to background jobs and which directories a session worked in.
 
@@ -214,11 +247,13 @@ Reports show what happened to background jobs and which directories a session wo
 
 ### Upgrade and compatibility
 
-- Upgrade DSH to at least 0.2.1-rc.2 and start a new semantic run. The Cordis peer range is `~4.0.5`. V4 logs remain valid and outdated deterministic caches are ignored.
+- Start a new semantic run after upgrading. The Cordis peer range is `~4.0.5`. V4 logs remain valid and outdated deterministic caches are ignored.
 
 [0.6.0 release acceptance](docs/acceptance/v0.6.0-release.md) · [development record](docs/acceptance/v0.6.0-rc2.1-candidate.md) · [published changelog](https://github.com/GreenLv/dsh-session-insights/blob/v0.6.0/CHANGELOG.md#060)
 
 ## 0.5.2 - 2026-09-30
+
+Supports DSH 0.2.0-rc.2 and later.
 
 Resuming an analysis now checks the saved selection. Native analyses queue extra work, and the Python CLI reports logs above its read limits.
 
@@ -233,11 +268,13 @@ Resuming an analysis now checks the saved selection. Native analyses queue extra
 
 ### Upgrade and compatibility
 
-- Use DSH 0.2.0-rc.2 or later. Start a new analysis when upgrading from 0.5.1. Saved reports stay on disk. Update separately installed CLI and Skill copies individually.
+- Start a new analysis when upgrading from 0.5.1. Saved reports stay on disk. Update separately installed CLI and Skill copies individually.
 
 [0.5.2 candidate record](docs/acceptance/v0.5.2-candidate.md) · [published changelog](https://github.com/GreenLv/dsh-session-insights/blob/v0.5.2/CHANGELOG.md#052---2026-09-30)
 
 ## 0.5.1 - 2026-09-29
+
+Supports only DSH 0.2.0-rc.1.
 
 Reports separate interrupted calls with unknown outcomes from confirmed failures. If a call may have changed external state, check the actual result before retrying.
 
@@ -247,13 +284,13 @@ Reports separate interrupted calls with unknown outcomes from confirmed failures
 
 ### Upgrade and compatibility
 
-- This release requires DSH 0.2.0-rc.1. Start a new analysis after upgrading. Caches rebuild as needed and saved reports remain available.
+- Start a new analysis after upgrading. Caches rebuild as needed and saved reports remain available.
 
 [release acceptance](docs/acceptance/v0.5.1-release.md)
 
 ## 0.5.0 - 2026-09-26
 
-The plugin and Python CLI now read V4 session logs only. Use DSH 0.1.7-rc.2, migrate older logs in DSH and start a fresh analysis.
+Supports only DSH 0.1.7-rc.2. The plugin and Python CLI now read V4 session logs only. Migrate older logs in DSH and start a fresh analysis.
 
 ### Improvements
 
@@ -263,6 +300,8 @@ The plugin and Python CLI now read V4 session logs only. Use DSH 0.1.7-rc.2, mig
 [release acceptance](docs/acceptance/v0.5.0-release.md)
 
 ## 0.4.0 - 2026-09-20
+
+Supports only DSH 0.1.5-rc.2.
 
 The DSH plugin can generate reports without Python. The standalone Python CLI remains available.
 
@@ -282,7 +321,7 @@ The DSH plugin can generate reports without Python. The standalone Python CLI re
 
 ## 0.3.2 - 2026-09-11
 
-Installers and plugin markets now read DSH 0.1.5-rc.2 as the baseline from all published metadata fields. Runtime behavior is unchanged from 0.3.1.
+Supports only DSH 0.1.5-rc.2. All published compatibility fields now agree, so installers and plugin markets use the same requirement. Runtime behavior is unchanged from 0.3.1.
 
 ### Upgrade and compatibility
 
@@ -290,7 +329,7 @@ Installers and plugin markets now read DSH 0.1.5-rc.2 as the baseline from all p
 
 ## 0.3.1 - 2026-09-11
 
-Sessions migrated by DSH 0.1.5-rc.2 can now appear in reports without counting old and new log generations twice.
+Supports DSH 0.1.0-rc.8 and later. Sessions migrated by DSH 0.1.5-rc.2 can now appear in reports without counting old and new log generations twice.
 
 ### Fixes
 
@@ -299,11 +338,13 @@ Sessions migrated by DSH 0.1.5-rc.2 can now appear in reports without counting o
 
 ### Upgrade and compatibility
 
-- The declared minimum remains DSH 0.1.0-rc.8. This release targets 0.1.5-rc.2.
+- macOS verification used DSH 0.1.5-rc.2.
 
 [acceptance record](docs/acceptance/v0.1.5-rc.2-compatibility.md)
 
 ## 0.3.0 - 2026-08-25
+
+Supports DSH 0.1.0-rc.8 and later.
 
 The report ranks the skills, plugins and MCP services you use most, and shows active time in hours.
 
@@ -319,6 +360,8 @@ The report ranks the skills, plugins and MCP services you use most, and shows ac
 [0.3.0 acceptance summary](docs/acceptance/v0.3.0-summary.md)
 
 ## 0.2.0 - 2026-08-22
+
+The plugin’s peer dependencies declare support for DSH 0.1.0-rc.8 and later. Native checks used 0.1.1-rc.1.
 
 Run `/session-insights` in DSH to review past sessions and generate local HTML and JSON. The standalone file-log CLI is still available.
 
@@ -347,4 +390,4 @@ The first release turns DSH file logs into an offline workflow dashboard and com
 
 ### Upgrade and compatibility
 
-- Isolated macOS and Windows 11 acceptance passed. Linux native acceptance, real-session and real-model checks, and Windows DSH GUI Skill rescanning were pending.
+- Isolated macOS and Windows 11 acceptance passed on DSH 0.1.0-rc.8. Linux native acceptance, real-session and real-model checks, and Windows DSH GUI Skill rescanning were pending.

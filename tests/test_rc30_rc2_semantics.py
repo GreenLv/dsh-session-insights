@@ -44,12 +44,12 @@ def build(value, **overrides):
 
 
 class Rc30IdentityTests(unittest.TestCase):
-    def test_rc4_target_keeps_rc2_analysis_rules(self):
-        self.assertEqual(IDENTITY["target_dsh_version"], "0.3.0-rc.4")
-        self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh030rc2.1")
-        self.assertEqual(analyzer.ANALYZER_VERSION, "0.10.0-v4-dsh030rc2.1")
-        self.assertEqual(analyzer.DETERMINISTIC_CACHE_VERSION, 15)
-        self.assertEqual(semantic.IDENTITY["target_dsh_version"], "0.3.0-rc.4")
+    def test_rc5_target_and_analysis_rules(self):
+        self.assertEqual(IDENTITY["target_dsh_version"], "0.3.0-rc.5")
+        self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh030rc5.1")
+        self.assertEqual(analyzer.ANALYZER_VERSION, "0.11.1-v4-dsh030rc5.1")
+        self.assertEqual(analyzer.DETERMINISTIC_CACHE_VERSION, 16)
+        self.assertEqual(semantic.IDENTITY["target_dsh_version"], "0.3.0-rc.5")
 
     def test_vocabulary_contains_rc2_records_exactly_once(self):
         for kind in ("action-cards/decision", "workspace-root/change", "working-directory/change"):
@@ -83,6 +83,57 @@ class BashArgumentTests(unittest.TestCase):
                     totals.append(report["totals"])
             self.assertEqual(len(totals), 2)
             self.assertEqual(totals[0], totals[1])
+
+
+SHELL_CASES = json.loads((ROOT / "tests/fixtures/rc5-shell-results.json").read_text(encoding="utf-8"))
+
+
+class ShellResultTests(unittest.TestCase):
+    def test_shell_handoff_is_neither_a_verification_result_nor_a_job_settlement(self):
+        for row in SHELL_CASES:
+            for described in (True, False):
+                with self.subTest(row=row, described=described):
+                    value = snapshot()
+                    data = {event["type"]: event["data"] for event in value["events"]}
+                    call = data["tool/call"]
+                    args = {"command": "python -m unittest PRIVATE-COMMAND"}
+                    if described:
+                        args["description"] = "PRIVATE-DESCRIPTION"
+                    blocks = data["assistant/message"]["message"]["content"]
+                    block = next(item for item in blocks if item.get("id") == call["callId"])
+                    call["name"] = block["name"] = row["tool"]
+                    call["arguments"] = block["arguments"] = json.dumps(args)
+                    result = data["tool/result"]["message"]
+                    result.update(isError=row.get("error", False), content=[{"type": "text", "text": row["text"]}])
+                    report, sessions = build(value)
+                    item = next(m for m in sessions[0]["semantic_messages"] if m.get("tool_facts"))
+                    self.assertEqual(item["tool_facts"]["outcome"], row["outcome"])
+                    self.assertEqual(report["totals"]["tool_calls"], 1)
+                    self.assertEqual(report["totals"]["tool_failures"], int(row.get("error", False)))
+                    summary = report["session_summaries"][0]
+                    self.assertEqual(summary["verification"]["successes"], int(row["outcome"] == "success"))
+                    self.assertEqual(summary["verification"]["failures"], int(row["outcome"] == "failure"))
+                    self.assertEqual(summary["jobs"]["settled"], 0)
+                    if row["outcome"] == "unknown":
+                        self.assertNotRegex(item["text"], r"10 tests passed|Exit code: 1|0123456789abcdef")
+                    metrics, _ = build(value, privacy_mode="metrics")
+                    self.assertNotRegex(json.dumps(metrics), r"PRIVATE-(COMMAND|DESCRIPTION)|0123456789abcdef")
+
+    def test_nested_pwsh_handoff_stays_unknown_after_job_settlement(self):
+        value = snapshot()
+        inner = dict(rootCallId="fixture-call-1", parentCallId="fixture-call-1", subCallId="nested", name="pwsh", arguments="npm test")
+        add(value, "tool/ptc-dispatch-start", inner)
+        text = next(row["text"] for row in SHELL_CASES if row["outcome"] == "unknown")
+        add(value, "tool/ptc-dispatch", dict(inner, isError=False, content=[{"type": "text", "text": text}]))
+        job = dict(jobId="pwsh-0123456789abcdef", owner=HEADER["id"], kind="pwsh", label="test", startedAt=HEADER["createdAt"])
+        add(value, "job/registered", job)
+        add(value, "job/settled", dict(job, finishedAt=job["startedAt"] + 1, status="completed", cause="producer", producerReported=True))
+        report, sessions = build(value)
+        facts = next(m["tool_facts"] for m in sessions[0]["semantic_messages"] if m.get("tool_facts", {}).get("tool") == "pwsh")
+        self.assertEqual(facts["outcome"], "unknown")
+        summary = report["session_summaries"][0]
+        self.assertEqual(summary["jobs"]["settled"], 1)
+        self.assertEqual(summary["verification"]["successes"], 1)  # Only the original foreground test.
 
 
 class ActionCardTests(unittest.TestCase):

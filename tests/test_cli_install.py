@@ -62,8 +62,8 @@ class CliAndInstallerTests(unittest.TestCase):
         skill = (Path(__file__).resolve().parents[1] / "src/dsh_session_insights/skill/SKILL.md").read_text(encoding="utf-8")
         from dsh_session_insights import __version__
         self.assertIn(f'version: "{__version__}"', skill)
-        self.assertIn(f"Version {__version__} requires DSH >=0.3.0-rc.4", skill)
-        self.assertIn("unfinished CLI runs from 0.10.x or earlier", skill)
+        self.assertIn(f"Version {__version__} requires DSH >=0.3.0-rc.5", skill)
+        self.assertIn("unfinished CLI runs from 0.11.0 or earlier", skill)
         self.assertIn("finish them with the version that created them, or start a new run", skill)
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)

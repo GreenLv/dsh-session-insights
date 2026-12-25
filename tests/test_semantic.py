@@ -89,8 +89,12 @@ class SemanticTests(unittest.TestCase):
             write_session(home)
             self.prepare(home, work, "--no-semantic-cache")
             manifest = semantic.load_manifest(work)
-            self.assertEqual(manifest["target_dsh_version"], "0.3.0-rc.4")
-            manifest["target_dsh_version"] = "0.3.0-rc.2"
+            self.assertEqual(manifest["target_dsh_version"], "0.3.0-rc.5")
+            prior = dict(manifest, analyzer_semantics="v4-dsh030rc2.1")
+            (work / "manifest.json").write_text(json.dumps(prior), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "输入身份不匹配"):
+                semantic.load_manifest(work)
+            manifest["target_dsh_version"] = "0.3.0-rc.4"
             (work / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "输入身份不匹配"):
                 semantic.load_manifest(work)

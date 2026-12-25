@@ -412,6 +412,10 @@ export default {
     "source": "user rejected escalating|approval (?:was )?rejected",
     "flags": "i"
   },
+  "SHELL_HANDOFF_RE": {
+    "source": "(?:^|\\n)\\[still running after [0-9]+(?:\\.[0-9]+)?(?:e[+-]?[0-9]+)?ms; moved to background job [^\\]\\s]+\\](?:\\r?\\n)*$",
+    "flags": ""
+  },
   "RUNTIME_EXIT_LINE_RE": {
     "source": "^(?:Process exited with code|Exit code:|exit_code\\s*[:=])\\s*(-?\\d+)\\s*$",
     "flags": "i"

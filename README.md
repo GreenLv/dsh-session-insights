@@ -14,14 +14,16 @@ In this example, **18 tool calls failed** across **12 of 122 synthetic sessions*
 
 ## Quick start
 
-The 0.11.0 Bundle requires DSH `>=0.3.0-rc.4` and Node.js `^24.22.3 || >=26.13.1`. This excludes Node 25. The plugin runs without Python. Upgrade 0.3.0-rc.3 and older hosts before installing. The plugin uses the host’s Cordis runtime (`~4.2.1`).
+The 0.11.1 plugin supports DSH `0.3.0-rc.5` and later. If you still use rc.4, keep DSI 0.11.0 until you upgrade DSH. The plugin uses the host’s Cordis runtime (`~4.2.1`) and requires Node.js `^24.22.3 || >=26.13.1`. Node 25 is unsupported. The plugin runs without Python.
 
-The full rc.4 host dependency tree retains known advisories. Review the [security policy](SECURITY.md#known-upstream-dependency-gap) before use.
+Before upgrading the plugin or CLI, finish any analysis that uses a model. Otherwise, start a new analysis after upgrading.
+
+The full rc.5 host dependency tree has known vulnerabilities. Review the [security policy](SECURITY.md#known-upstream-dependency-gap) before use.
 
 For DSH Web, run:
 
 ```bash
-dsh plugin --profile web add dsh-session-insights@0.11.0
+dsh plugin --profile web add dsh-session-insights@0.11.1
 dsh web
 ```
 
@@ -36,7 +38,7 @@ Open the returned `report.html` path in your browser. The plugin writes it and `
 **Desktop.** Install the same package with the official app's plugin controls. On macOS you can also use the app's bundled CLI:
 
 ```bash
-"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.11.0
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.11.1
 ```
 
 If a Windows reinstall fails with `EPERM` because files are in use, close Desktop and its child host before retrying. Then run the same slash command and open the returned HTML file.
@@ -83,12 +85,12 @@ Model analysis uses the report’s privacy mode unless you set `--analysis-priva
 
 - Use `--project` with an absolute path, for example `/path/to/project` or `C:/path/to/project` on Windows. Quote paths containing spaces. The filter includes the named directory and its descendants.
 - Dates and hours use the host timezone by default. Set `--report-timezone Asia/Shanghai` or `--report-timezone UTC+08:00` to choose another.
-- Resume model analysis with `--resume --workdir RUN` and the same days, project, locale, timezone, depth and privacy settings. If more than one run matches, use the reported directory to choose. When model output remains invalid after one repair attempt, the workflow can keep a local report marked as a fallback.
+- Resume model analysis with `--resume --workdir RUN` using the version that started the run and the same days, project, locale, timezone, depth and privacy settings. If more than one run matches, use the reported directory to choose. When model output remains invalid after one repair attempt, the workflow can keep a local report marked as a fallback.
 - For a report generated directly by the command, `--no-open` returns just the file path. Open the HTML yourself when you want to view it.
 
 Run directories hold the report and its evidence until you remove them. Type `/session-insights --cleanup RUN` to preview one run, then add `--confirm` to delete that run and its reports. The plugin only removes directories it marked as its own. If the agent requests cleanup through its tool, the host must ask you to approve it.
 
-### Large reports in 0.11.0
+### Large reports
 
 The native plugin stops at 2,000 sessions or 64 MiB of cumulative UTF-8 JSON snapshots, whichever comes first. Disk size can differ. Narrow the date range or project first. To give Web more room, merge this entry into `$DSH_HOME/profiles/web/cordis.patch.yml` and restart the profile. Use the corresponding profile directory for other hosts.
 
@@ -105,9 +107,9 @@ Use `--max-sessions` and `--max-input-mib` to lower limits for one run. The prep
 
 ## DSH compatibility
 
-Version 0.11.0 targets DSH `0.3.0-rc.4`. The DSH compatibility check admits later host versions under the declared range. Each later host requires verification of its interfaces and package resolution. See the [0.11.0 upgrade notes](docs/releases/v0.11.0.md).
+DSH `0.3.0-rc.5` is the verification target for 0.11.1. Later hosts qualify under the same version range and need separate verification of their interfaces and package resolution. See the [0.11.1 upgrade notes](docs/releases/v0.11.1.md).
 
-The plugin can resume compatible semantic runs from 0.10.0 and 0.10.1 with their original scope. The standalone Python CLI checks the recorded host target. Finish pending CLI runs with the previous version or start a new run after upgrading. The CLI rebuilds its local analysis cache as needed. Existing V4 logs and saved reports stay intact.
+The CLI rebuilds its local analysis cache as needed. Existing V4 logs and saved reports stay intact.
 
 For a source installation, check out the intended release tag before running `dsh plugin --profile web add .` from that checkout.
 

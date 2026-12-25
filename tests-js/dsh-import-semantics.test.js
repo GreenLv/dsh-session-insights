@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { buildReport } from '../plugin/lib/analyzer.js'
 import { importSyntheticExports, importerIdentity } from './fixtures/import-sessions.mjs'
 
-// D02 regression: the official rc.4 DeepSeek chat-export importer (published
+// D02 regression: the official rc.5 DeepSeek chat-export importer (published
 // `@deepseek-ai/dsh-deepseek-chat-import` sources, whose digests are recorded) converts a
 // synthetic export through the official session-persistence-jsonl backend, and
 // the existing DSI analysis semantics hold on the imported sessions. The
@@ -17,10 +17,10 @@ const { report } = buildReport(harness.snapshots, options)
 const summaries = report.session_summaries
 const title = (s) => s.title ?? ''
 
-test('official importer identity is the exact rc.4 published package', () => {
+test('official importer identity is the exact rc.5 published package', () => {
   const identity = importerIdentity()
   assert.equal(identity.name, '@deepseek-ai/dsh-deepseek-chat-import')
-  assert.equal(identity.version, '0.3.0-rc.4')
+  assert.equal(identity.version, '0.3.0-rc.5')
   for (const rel of Object.keys(identity.sources)) {
     assert.match(identity.sources[rel], /^[0-9a-f]{64}$/)
     assert.equal(identity.sources[rel], harness.importerIdentity.sourceDigests[rel], 'transformed input is the exact installed package source')

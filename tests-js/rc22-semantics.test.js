@@ -35,9 +35,9 @@ const report = (s) => buildReport([s], options).report
 const blockedFacts = (built) =>
   built.sessions[0].messages.filter((m) => m.tool_facts?.outcome === 'blocked').map((m) => m.tool_facts)
 
-test('identity targets 0.3.0-rc.4 semantics', () => {
-  assert.equal(INPUT_IDENTITY.target_dsh_version, '0.3.0-rc.4')
-  assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh030rc2.1')
+test('identity targets 0.3.0-rc.5 semantics', () => {
+  assert.equal(INPUT_IDENTITY.target_dsh_version, '0.3.0-rc.5')
+  assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh030rc5.1')
 })
 
 test('APPROVAL_CANCELLED is neither caller cancellation nor human rejection', () => {

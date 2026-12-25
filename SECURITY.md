@@ -10,9 +10,9 @@ Do not open a public issue for a suspected secret leak, unsafe installer behavio
 
 Never attach real DSH sessions, reports, caches, credentials, or semantic work directories. State the affected version, platform, DSH version, privacy mode, and a minimal synthetic reproduction.
 
-## Native runtime permissions (0.11.0)
+## Native runtime permissions (0.11.1)
 
-Version 0.11.0 requires DSH `>=0.3.0-rc.4` and accepts only V4 input. 0.3.0-rc.3 and older hosts are refused without a legacy-API fallback; the DSH compatibility check admits later releases under the declared range. Later hosts require verification of their interfaces and package resolution. Raw logs remain read-only; unsupported generations require upstream migration.
+Version 0.11.1 supports DSH `0.3.0-rc.5` and later and accepts only V4 input. DSH 0.3.0-rc.4 and earlier are below the minimum version. Later hosts require verification of their interfaces and package resolution. Raw logs remain read-only. Migrate earlier log formats in DSH before analysis.
 
 Query leases are released before Worker analysis. By default each plugin instance analyzes at most two runs concurrently and queues at most eight more. Plugin disposal cancels and awaits owned work, including queued analysis. The default 64 MiB detached-snapshot bound does not limit peak memory used by the host query service while opening a large log. The per-Worker `maxOldGenerationSizeMb` limit caps one Worker's V8 old space, not host RSS.
 
@@ -22,7 +22,7 @@ rc.2 approval non-grants are structured codes under `ApprovalError`. `APPROVAL_R
 
 Scheduled prompts, asynchronous question replies, subagent settlement notices and Team relay messages are counted as injected context, not user work or authorization. Background-job settlements and delegation dispatches are registry or producer records, not proof of user-task completion or resource release. In redacted and metrics modes, working-directory changes appear as project labels without raw paths.
 
-Resume binds an explicit run to its recorded selection scope. It cannot select another project or a wider privacy range, and ambiguous multi-run requests are refused with the candidate paths. The native plugin keeps the 0.10.x analysis rules and can resume compatible runs from that series. The standalone CLI also checks the recorded host target, so it refuses unfinished runs from 0.10.x. Complete those CLI runs and any pre-0.10.0 runs with the original version or start a new run.
+Resume binds an explicit run to its recorded selection scope. It cannot select another project or a wider privacy range, and ambiguous multi-run requests are refused with the candidate paths. Version 0.11.1 uses analysis rules `v4-dsh030rc5.1`. Complete pending semantic analyses with the version that started them, or start a new run after upgrading the plugin or standalone CLI.
 
 The Bundle uses a Node.js worker for cancellable snapshot analysis. It does not launch Python, a shell or another executable. The worker receives an empty environment and an empty `execArgv`; interpreter discovery, inherited `PYTHONPATH`, Python startup hooks and forwarding of host credentials have been removed from the native path. The host still runs with DSH's OS permissions; a worker is not an OS security sandbox.
 
@@ -33,11 +33,11 @@ The Bundle uses a Node.js worker for cancellable snapshot analysis. It does not 
 
 ## Known upstream dependency gap
 
-**0.11.0 / DSH 0.3.0-rc.4 decision (2026-12-19).** The maintainer accepted 27 advisories (23 high, 4 moderate) for this exact full test host. The findings affect 21 package entries, including MCP packages, `tar` and `fflate`. The decision excludes the plugin dependency tree, the slim test runtime and Python dependencies.
+**0.11.1 / DSH 0.3.0-rc.5 decision (2026-12-25).** The maintainer accepted 27 advisories (23 high, 4 moderate) for this exact full test host. The findings affect 21 package entries, including MCP packages, `tar` and `fflate`. The decision excludes the plugin dependency tree, the slim test runtime and Python dependencies.
 
 The raw audit still exits 1. Only the [reviewed host inputs and findings](config/host-dependency-risk.json) qualify as `accepted_known_risk`. Changes to the product, host, manifest, lock or findings require reassessment. Scanner failures and other dependency trees remain outside the decision. Installing this plugin leaves the host packages unchanged. The scan does not establish exploitability in a particular installation.
 
-The previous [0.10.1 decision](https://github.com/GreenLv/dsh-session-insights/blob/v0.10.1/SECURITY.md#known-upstream-dependency-gap) applied only to that release. For the separate 0.10.0 decision see the [archived security policy](https://github.com/GreenLv/dsh-session-insights/blob/v0.10.0/SECURITY.md#known-upstream-dependency-gap).
+Earlier decisions for [0.11.0 on DSH 0.3.0-rc.4](https://github.com/GreenLv/dsh-session-insights/blob/v0.11.0/SECURITY.md#known-upstream-dependency-gap), [0.10.1](https://github.com/GreenLv/dsh-session-insights/blob/v0.10.1/SECURITY.md#known-upstream-dependency-gap) and [0.10.0](https://github.com/GreenLv/dsh-session-insights/blob/v0.10.0/SECURITY.md#known-upstream-dependency-gap) apply only to their reviewed releases and test inputs.
 
 **0.9.0 / rc.5 decision (2026-12-12).** The maintainer accepted 13 advisories in the exact full DSH 0.2.2-rc.5 test dependency tree for DSI 0.9.0. One is critical, six are high and six are moderate. The scan reports 76 affected package entries. The three additional advisories since 0.8.3 affect `cross-spawn@7.0.6` on Windows ([GHSA-ghv9](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [GHSA-m6qr](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), [GHSA-w3gc](https://github.com/advisories/GHSA-w3gc-668g-rf8f)). The other ten concern Undici, the MCP client and fflate.
 
