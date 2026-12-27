@@ -33,7 +33,7 @@ The Bundle uses a Node.js worker for cancellable snapshot analysis. It does not 
 
 ## Known upstream dependency gap
 
-**0.12.0 / DSH 0.4.0-rc.1 (2026-12-27).** The full test host audit reports 27 upstream advisories (23 high, 4 moderate) across 21 package entries. They affect the MCP client and server, `tar` and `fflate`. The audit exits 1. The findings are confined to the full host test tree in this repository. A release requires separate approval for the exact host inputs and findings. No exception covers the plugin, the slim runtime or Python dependencies.
+**0.12.0 / DSH 0.4.0-rc.1 (2026-12-27).** The full test host audit reports 27 upstream advisories (23 high, 4 moderate) across 21 package entries. They affect the MCP client and server, `tar` and `fflate`. The audit exits 1. The findings are confined to the full host test tree in this repository. The maintainer accepted these findings only for the exact DSI 0.12.0 full test host manifest, lock and reviewed report. No exception covers the plugin, the slim runtime or Python dependencies.
 
 The raw audit still exits 1. Only the [reviewed host inputs and findings](config/host-dependency-risk.json) qualify as `accepted_known_risk`. Changes to the product, host, manifest, lock or findings require reassessment. Scanner failures and other dependency trees remain outside the decision. Installing this plugin does not fix these upstream vulnerabilities. The scan does not establish exploitability in a particular installation.
 
