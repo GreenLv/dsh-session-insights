@@ -2179,7 +2179,7 @@ export function buildReport(snapshots, input = {}) {
   const report = {
     schema: 'dsh-session-insights/1',
     schema_version: 1,
-    analyzer_version: '0.11.1-v4-dsh030rc5.1',
+    analyzer_version: '0.12.0-v4-dsh040rc1.1',
     product: 'dsh-session-insights',
     runtime: 'dsh',
     generated_at: new Date(opts.now).toISOString(),

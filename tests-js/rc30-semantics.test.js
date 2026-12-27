@@ -20,9 +20,9 @@ const add = (s, type, data, extra = {}) => {
   return event
 }
 
-test('0.11.1 input identity targets DSH 0.3.0-rc.5', () => {
-  assert.equal(INPUT_IDENTITY.target_dsh_version, '0.3.0-rc.5')
-  assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh030rc5.1')
+test('0.12.0 input identity targets DSH 0.4.0-rc.1', () => {
+  assert.equal(INPUT_IDENTITY.target_dsh_version, '0.4.0-rc.1')
+  assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh040rc1.1')
   assert.equal(INPUT_IDENTITY.input_format_version, 4)
 })
 

@@ -44,12 +44,12 @@ def build(value, **overrides):
 
 
 class Rc30IdentityTests(unittest.TestCase):
-    def test_rc5_target_and_analysis_rules(self):
-        self.assertEqual(IDENTITY["target_dsh_version"], "0.3.0-rc.5")
-        self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh030rc5.1")
-        self.assertEqual(analyzer.ANALYZER_VERSION, "0.11.1-v4-dsh030rc5.1")
-        self.assertEqual(analyzer.DETERMINISTIC_CACHE_VERSION, 16)
-        self.assertEqual(semantic.IDENTITY["target_dsh_version"], "0.3.0-rc.5")
+    def test_current_target_and_analysis_rules(self):
+        self.assertEqual(IDENTITY["target_dsh_version"], "0.4.0-rc.1")
+        self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh040rc1.1")
+        self.assertEqual(analyzer.ANALYZER_VERSION, "0.12.0-v4-dsh040rc1.1")
+        self.assertEqual(analyzer.DETERMINISTIC_CACHE_VERSION, 17)
+        self.assertEqual(semantic.IDENTITY["target_dsh_version"], "0.4.0-rc.1")
 
     def test_vocabulary_contains_rc2_records_exactly_once(self):
         for kind in ("action-cards/decision", "workspace-root/change", "working-directory/change"):

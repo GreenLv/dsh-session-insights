@@ -14,7 +14,7 @@ import { prepareSemantic, getBatch } from '../plugin/lib/semantic.js'
 // and the team/mode lifecycle. Structured codes are matched by their persisted
 // identity, never by success text; team configuration never upgrades into user
 // work, authorization or completion. The rc.2-only team/mode fixture is also
-// checked through the sole supported rc.5 catalog and V4 admission. Historical
+// checked through the sole supported 0.4.0-rc.1 catalog and V4 admission. Historical
 // fixture names describe data provenance, not an older supported host.
 const rows = JSON.parse('[' + readFileSync(new URL('../tests/fixtures/synthetic-session.jsonl', import.meta.url), 'utf8').trim().split('\n').join(',') + ']')
 const options = { now: rows[0].createdAt + 86400000, days: 30, privacy: 'redacted', locale: 'en', analysis_depth: 'evidence' }
@@ -35,9 +35,9 @@ const report = (s) => buildReport([s], options).report
 const blockedFacts = (built) =>
   built.sessions[0].messages.filter((m) => m.tool_facts?.outcome === 'blocked').map((m) => m.tool_facts)
 
-test('identity targets 0.3.0-rc.5 semantics', () => {
-  assert.equal(INPUT_IDENTITY.target_dsh_version, '0.3.0-rc.5')
-  assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh030rc5.1')
+test('identity targets 0.4.0-rc.1 semantics', () => {
+  assert.equal(INPUT_IDENTITY.target_dsh_version, '0.4.0-rc.1')
+  assert.equal(INPUT_IDENTITY.analyzer_semantics, 'v4-dsh040rc1.1')
 })
 
 test('APPROVAL_CANCELLED is neither caller cancellation nor human rejection', () => {

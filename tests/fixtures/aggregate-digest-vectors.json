@@ -30,7 +30,7 @@
           "score": 12
         }
       ],
-      "expected_digest": "1960e54d957a15cac50a5d5985bd91fa73f0c33a013e2c3678f55014c15beabc"
+      "expected_digest": "4fc70bbe6a8a79a2d8959057fa9a2778a5879c42594ef8e7d86dcb7a344aa8d2"
     },
     {
       "name": "two-facets-order-sensitive",
@@ -75,7 +75,7 @@
           "score": 3.5
         }
       ],
-      "expected_digest": "943a162c3d698f68139fd0ee1d50eca3aeae12f72847497e75b2875fc74e6979"
+      "expected_digest": "f75511006cebd6c8528e001b8a64b62aabcff6cb4300e76f1f881ce8467e541c"
     },
     {
       "name": "chinese-and-special-chars",
@@ -102,7 +102,7 @@
           ]
         }
       ],
-      "expected_digest": "f55a11f847dc1a7ad0ace71171e488c5b5ca372b33f47a62e0763c3d33c4a4c1"
+      "expected_digest": "94241dd113924fc822029a309e1d128b3831175f42858f5195384e6ccdb13214"
     }
   ]
 }

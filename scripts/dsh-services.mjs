@@ -29,6 +29,7 @@ async function fileTreeDigest(root){
 const {Context}=await load('@deepseek-ai/cordis')
 const {sessionFormatCatalog}=await load('@deepseek-ai/dsh-session-format-catalog')
 const {releasedV4SessionFormatCodec}=await load('@deepseek-ai/dsh-session-format-v3-to-v4')
+const jsonl=await load('@deepseek-ai/dsh-session-persistence-jsonl')
 // Bind the plugin into the TARGET runtime's resolution context: Node resolves
 // the plugin's own imports (e.g. @deepseek-ai/dsh-llm) relative to the plugin
 // file's location, so a copy staged inside the runtime tree executes against
@@ -107,6 +108,7 @@ assert.equal(detached[0].events.length,live.snapshotEvents().length)
 }
 const notice=plugin._test.orchestrationPrompt({workdir:'/synthetic/run'},'en')
 live.append('turn/start',{turn:2})
+const environment=live.append('environment/change',{id:'synthetic-environment'})
 live.append('user/message',notice,{surfaceOp:'append'})
 live.append('step/start',{turn:2,step:1})
 const h=live.append('request/header',{reason:'resume',startsSeries:true,header:{config:{provider:'synthetic-provider',model:'synthetic-model'},tools:[{name:'synthetic_tool',description:'Synthetic test',parameters:{type:'object'}}]}})
@@ -129,6 +131,27 @@ folder=await mkdtemp(join(tmpdir(),'insights-dsh-services-'))
  const {Session}=await load('@deepseek-ai/dsh-session-store')
  const reopened=Session.fromData(reopenedData,{mode:'restore'})
  assert.equal(reopened.snapshotEvents().find(e=>e.type==='user/message' && e.data.id===notice.id).data.source.kind,'session-insights')
+ // Write the actual Session event with the official JSONL provider. No live
+ // Session is mounted in this context, so the cursor comes from persisted data.
+ const persistedCtx=new Context()
+ ctx.effect(()=>()=>persistedCtx.fiber.dispose(),'persisted Session context')
+ await jsonl.apply(persistedCtx,{root:join(folder,'sessions'),compression:'zstd'})
+ await mountSessions(persistedCtx,load)
+ const writer=await persistedCtx.sessionPersistence.create(artifact.header,{inheritedEventCount:artifact.inheritedEventCount})
+ try {
+   await writer.append(live.snapshotEvents())
+   await writer.flush()
+ } finally {await writer.close()}
+ const persistedLease=await persistedCtx.sessionQuery.observeSession(live.id,{projectionMode:'none'})
+ try {
+   assert.equal(persistedLease.persistedEventCount,artifact.events.length)
+   assert.equal(persistedLease.cursor,artifact.events.length-1)
+   const events=await persistedLease.data.readEvents(0,persistedLease.cursor+1)
+   assert.deepEqual(events[environment.seq],environment)
+ } finally {persistedLease[Symbol.dispose]()}
+ const snapshots=await plugin._test.collectSnapshots({sessionQuery:persistedCtx.sessionQuery},{now:header.createdAt+86400000,days:30})
+ assert.equal(snapshots.length,1)
+ assert.deepEqual(snapshots[0].events[environment.seq],environment)
  // Inject only a synthetic persistence seam; query, Session preparation and
  // interrupted-tail handling are the real target implementation.
  const coldCtx=new Context()
@@ -158,7 +181,7 @@ folder=await mkdtemp(join(tmpdir(),'insights-dsh-services-'))
    setImmediate(()=>controller.abort());await assert.rejects(cancelled,e=>e.code==='SESSION_QUERY_ABORTED');assert.equal(closed,2)
    mode='corrupt';await assert.rejects(coldQuery.observeSession(coldHeader.id,{projectionMode:'none'}),e=>e.code==='SESSION_QUERY_CORRUPT_SESSION');assert.equal(closed,3)
  } finally {await coldCtx.fiber.dispose()}
- result={status:'pass',scope:'real target Session/query/codec, synthetic input; no model or GUI',persistedEvents:artifact.events.length,noticeReopened:true,queryDetached:true,realCordisRegistrationReload:true,developerHistoryReopened:true,coldReadClosed:closed,coldCancelled:true,coldCorruptionPropagated:true}
+ result={status:'pass',scope:'real target Session/query/codec, synthetic input; no model or GUI',persistedEvents:artifact.events.length,environmentReopened:true,noticeReopened:true,queryDetached:true,realCordisRegistrationReload:true,developerHistoryReopened:true,coldReadClosed:closed,coldCancelled:true,coldCorruptionPropagated:true}
 } catch(error) {sceneFailure=error;throw error}
 finally {
  const cleanup=[async()=>{await ctx.fiber.dispose();contextCleaned=true}]

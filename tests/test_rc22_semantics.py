@@ -181,8 +181,8 @@ class TeamModeTests(unittest.TestCase):
     """team/mode is team configuration/context, never user work."""
 
     def test_current_host_and_analysis_identity(self):
-        self.assertEqual(IDENTITY["target_dsh_version"], "0.3.0-rc.5")
-        self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh030rc5.1")
+        self.assertEqual(IDENTITY["target_dsh_version"], "0.4.0-rc.1")
+        self.assertEqual(IDENTITY["analyzer_semantics"], "v4-dsh040rc1.1")
 
     def test_team_mode_is_counted_as_configuration(self):
         rows = base_rows()

@@ -14,16 +14,18 @@
 
 ## 安装并生成第一份报告
 
-0.11.1 插件支持 DSH `0.3.0-rc.5` 及更高版本。仍在使用 rc.4 的用户可先保留 DSI 0.11.0，等宿主升级后再更新插件。插件使用宿主提供的 Cordis 运行时（`~4.2.1`），要求 Node.js `^24.22.3 || >=26.13.1`，不支持 Node 25。安装插件无需 Python。
+0.12.0 插件支持 DSH `0.4.0-rc.1` 及更高版本。本版验收目标为 0.4.0-rc.1，后续版本的接口与依赖需单独验证。仍在使用 DSH 0.3.0-rc.5 的用户可先保留 DSI 0.11.1，等宿主升级后再更新插件。插件使用宿主提供的 Cordis 运行时（`~4.3.0`），要求 Node.js `^24.22.3 || >=26.13.1`，不支持 Node 25。安装插件无需 Python。
 
 如果还有使用模型的语义分析正在进行，请先用原版插件或命令行工具完成，或在升级后重新开始。
 
-rc.5 完整宿主的依赖仍有已知漏洞。使用前请阅读[安全说明](SECURITY.md#known-upstream-dependency-gap)。
+0.4.0-rc.1 完整宿主的依赖仍有已知漏洞。使用前请阅读[安全说明](SECURITY.md#known-upstream-dependency-gap)。
+
+同一个工作区可以包含多个目录。报告仍按会话中记录的工作目录分组，选择一个目录不会自动包含同一工作区的其他目录。
 
 使用 DSH Web 时，在终端执行：
 
 ```bash
-dsh plugin --profile web add dsh-session-insights@0.11.1
+dsh plugin --profile web add dsh-session-insights@0.12.0
 dsh web
 ```
 
@@ -38,7 +40,7 @@ dsh web
 **官方桌面版。** 在应用的插件管理界面安装同一个包。macOS 也可以用应用自带的命令行工具：
 
 ```bash
-"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.11.1
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.12.0
 ```
 
 Windows 上如果重装时因文件占用报 `EPERM`，先退出桌面应用和它启动的宿主进程再试。安装后在消息框运行上面的命令，用浏览器打开报告。
@@ -107,7 +109,7 @@ Windows 上如果重装时因文件占用报 `EPERM`，先退出桌面应用和�
 
 ## DSH 兼容性
 
-0.11.1 的验收目标为 DSH `0.3.0-rc.5`。后续宿主版本符合安装范围，实际接口和包解析仍需单独验证。详见 [0.11.1 升级说明](docs/releases/v0.11.1.md)。
+0.12.0 的验收目标为 DSH `0.4.0-rc.1`。更高版本符合 DSH 的版本要求，实际接口和依赖解析仍需逐版验证。详见 [0.12.0 升级说明](docs/releases/v0.12.0.md)。
 
 命令行工具会按需重建本地分析缓存。已有的 V4 日志和已保存的报告无需迁移。
 

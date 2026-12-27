@@ -36,7 +36,7 @@ from .v4 import IDENTITY, validate_records
 
 SCHEMA_VERSION = 1
 SCHEMA_ID = "dsh-session-insights/1"
-ANALYZER_VERSION = "0.11.1-v4-dsh030rc5.1"
+ANALYZER_VERSION = "0.12.0-v4-dsh040rc1.1"
 FAILURE_RULE_VERSION = "5.1.0"
 # Bumped whenever the selected log generation or the parse rules that feed a
 # cached session change, so a stale cache cannot mask a generation upgrade.
@@ -52,7 +52,8 @@ FAILURE_RULE_VERSION = "5.1.0"
 #     workspace transitions, duplicate snapshot handling and
 #     message validation change cached session content.
 # 16: Shell commands moved to the background no longer count as verified.
-DETERMINISTIC_CACHE_VERSION = 16
+# 17: Accept workspace environment metadata in V4 sessions.
+DETERMINISTIC_CACHE_VERSION = 17
 ROLE_NAMES = ("root_task", "task_subagent", "action_reviewer", "unknown_system_rollout")
 
 # Session-log generations understood by this reader. Native V3 is the current
@@ -149,7 +150,7 @@ DSH_V4_EXT_RECORD_TYPES = {
 # Host 0.2.2-rc.2 adds the team-mode lifecycle (`{ enabled: boolean }`) to the
 # same V4 format. It records team configuration/context only: it never counts
 # as a new user task, an authorization or a completion. The vocabulary is the
-# official rc.5 catalog exactly — there is no dual-host union or per-version
+# official 0.4.0-rc.1 catalog exactly — there is no dual-host union or per-version
 # subset exemption: unknown required events keep the explicit rejection.
 DSH_RC2_RECORD_TYPES = {"team/mode"}
 # Host 0.3.0-rc.2 keeps format V4 and adds non-surface interaction records:
@@ -159,6 +160,9 @@ DSH_030RC2_RECORD_TYPES = {
     "action-cards/decision",
     "workspace-root/change",
 }
+# The environment ID associates a session with a workspace environment.
+# It is neither a new working directory nor a message or tool result.
+DSH_040RC1_RECORD_TYPES = {"environment/change"}
 DSH_KNOWN_RECORD_TYPES = (
     DSH_BASE_RECORD_TYPES
     | DSH_V3_RECORD_TYPES
@@ -166,6 +170,7 @@ DSH_KNOWN_RECORD_TYPES = (
     | DSH_V4_EXT_RECORD_TYPES
     | DSH_RC2_RECORD_TYPES
     | DSH_030RC2_RECORD_TYPES
+    | DSH_040RC1_RECORD_TYPES
 )
 
 # The four message-producing event types. Only these may carry `surfaceOp`,

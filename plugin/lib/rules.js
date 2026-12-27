@@ -17,6 +17,7 @@ export default {
     "compaction/summary",
     "deliverables/presented",
     "developer/message",
+    "environment/change",
     "feedback/message-delete",
     "feedback/message-put",
     "feedback/record",

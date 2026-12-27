@@ -1,9 +1,9 @@
 // Bounded admission for host-delivered V4 logical snapshots. The official
-// rc.5 catalog validates physical fixtures. App boot checks the host
+// 0.4.0-rc.1 catalog validates physical fixtures. App boot checks the host
 // version. A V4 snapshot can predate the host that restored it.
 import rules from './rules.js'
-export const MINIMUM_DSH_VERSION = '0.3.0-rc.5'
-export const INPUT_IDENTITY = Object.freeze({target_dsh_version: MINIMUM_DSH_VERSION, input_format_version: 4, analyzer_semantics: 'v4-dsh030rc5.1'})
+export const MINIMUM_DSH_VERSION = '0.4.0-rc.1'
+export const INPUT_IDENTITY = Object.freeze({target_dsh_version: MINIMUM_DSH_VERSION, input_format_version: 4, analyzer_semantics: 'v4-dsh040rc1.1'})
 const surfaceTypes = new Set(['user/message', 'assistant/message', 'system/message', 'developer/message', 'tool/result'])
 export function validateV4(snapshot) {
   if (snapshot?.session?.version !== 4 || !Array.isArray(snapshot.events)) throw new Error(`DSH >=${MINIMUM_DSH_VERSION} V4 snapshot required; migrate old logs upstream`)

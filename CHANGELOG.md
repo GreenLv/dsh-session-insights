@@ -6,6 +6,25 @@
 
 Releases are listed newest first. The [archive](https://github.com/GreenLv/dsh-session-insights/blob/5b15ba6f3a3c8640359d70c26b0a4d27e4433825/CHANGELOG.md) records the detailed history through 0.10.0.
 
+## 0.12.0 - 2026-12-27
+
+Supports DSH 0.4.0-rc.1 and later. The verification target is 0.4.0-rc.1.
+
+### Improvements
+
+- The plugin and CLI can now analyze V4 sessions that record workspace environment changes. Previously, one such event could cause the entire session to be rejected. Reports still group work by the recorded working directory and omit the environment ID.
+
+### Upgrade and compatibility
+
+- The plugin now requires Cordis `~4.3.0`. The Node.js requirement remains `^24.22.3 || >=26.13.1`. On DSH 0.3.0-rc.5, keep DSI 0.11.1 until you upgrade DSH.
+- Existing V4 logs and saved reports need no migration. Finish pending model-assisted analyses with the original version or start them again after upgrading.
+
+### Security
+
+- The full test host audit still reports 27 upstream advisories (23 high and 4 moderate). Any risk acceptance applies only to the exact host manifest, lock and findings reviewed for this release.
+
+[Upgrade and risk notes](docs/releases/v0.12.0.md)
+
 ## 0.11.1 - 2026-12-25
 
 Supports DSH 0.3.0-rc.5 and later. The verification target is 0.3.0-rc.5.

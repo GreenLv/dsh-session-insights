@@ -63,6 +63,7 @@ test('service context is disposed if initialization fails before the session tre
     const fake={
       cordis:"import {writeFileSync} from 'node:fs'; export class Context {get(){return undefined} plugin(){throw new Error('synthetic early failure')} constructor(){this.fiber={dispose:async()=>{writeFileSync(process.env.DSI_SYNTHETIC_DISPOSE_MARKER,'disposed');if(process.env.DSI_SYNTHETIC_DISPOSE_FAIL)throw new Error('synthetic disposal failure')}}}}",
       'dsh-session-data-persisted':'export default class Data {}',
+      'dsh-session-persistence-jsonl':'export {}',
       'dsh-session-query':'export class SessionQueryEngine {}',
       'dsh-commands':'export class CommandRuntime {}',
       'dsh-tools':'export class ToolRuntime {}',
