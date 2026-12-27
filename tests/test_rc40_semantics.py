@@ -26,6 +26,7 @@ def append(value, kind, data, **fields):
     event = {"type": kind, "seq": len(value["events"]), "time": value["events"][-1]["time"], "data": data}
     event.update(fields)
     value["events"].append(event)
+    return event
 
 
 def build(value, privacy="redacted"):
@@ -91,9 +92,9 @@ class Rc40SemanticsTests(unittest.TestCase):
         value = snapshot()
         base_report, _ = build(value)
         compaction = {"compactionId": "synthetic-compaction", "turn": None}
-        append(value, "compaction/start", compaction)
+        start = append(value, "compaction/start", compaction)
         summary = [{"type": "text", "text": "Synthetic compaction checkpoint."}]
-        append(value, "compaction/summary", {
+        summary_event = append(value, "compaction/summary", {
             "compactionId": compaction["compactionId"],
             "provider": "synthetic-provider",
             "model": "synthetic-model",
@@ -109,7 +110,8 @@ class Rc40SemanticsTests(unittest.TestCase):
             "role": "user",
             "source": {"kind": "compact-checkpoint", "compactionId": compaction["compactionId"]},
             "content": summary,
-        }, surfaceOp={"op": "replace", "startSeq": 2, "endSeq": 5}, sourceEventSeqs=[2, 3, 5])
+        }, surfaceOp={"op": "replace", "startSeq": 2, "endSeq": 5},
+           sourceEventSeqs=[start["seq"], summary_event["seq"], *summary_event["data"]["shadowedSeqs"]])
         append(value, "compaction/end", compaction)
         append(value, "turn/start", {"turn": 2})
         append(value, "step/start", {"turn": 2, "step": 1})

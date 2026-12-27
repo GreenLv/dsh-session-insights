@@ -380,7 +380,7 @@ The report ranks the skills, plugins and MCP services you use most, and shows ac
 
 ## 0.2.0 - 2026-08-22
 
-The plugin’s peer dependencies declare support for DSH 0.1.0-rc.8 and later. Native checks used 0.1.1-rc.1.
+Supports DSH 0.1.0-rc.8 and later as declared by the plugin’s peer dependencies. Native checks used 0.1.1-rc.1.
 
 Run `/session-insights` in DSH to review past sessions and generate local HTML and JSON. The standalone file-log CLI is still available.
 
@@ -397,7 +397,7 @@ Run `/session-insights` in DSH to review past sessions and generate local HTML a
 
 ## 0.1.0 - 2026-08-21
 
-The first release turns DSH file logs into an offline workflow dashboard and companion JSON.
+Supports DSH 0.1.0-rc.8, verified in isolated environments on macOS and Windows 11. The first release turns DSH file logs into an offline workflow dashboard and companion JSON.
 
 ### Improvements
 
@@ -409,4 +409,4 @@ The first release turns DSH file logs into an offline workflow dashboard and com
 
 ### Upgrade and compatibility
 
-- Isolated macOS and Windows 11 acceptance passed on DSH 0.1.0-rc.8. Linux native acceptance, real-session and real-model checks, and Windows DSH GUI Skill rescanning were pending.
+- Linux native acceptance, real-session and real-model checks, and Windows DSH GUI Skill rescanning were pending.

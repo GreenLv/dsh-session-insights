@@ -16,7 +16,9 @@ function snapshot() {
 }
 
 function append(value, type, data, fields = {}) {
-  value.events.push({type, seq: value.events.length, time: value.events.at(-1).time, data, ...fields})
+  const event = {type, seq: value.events.length, time: value.events.at(-1).time, data, ...fields}
+  value.events.push(event)
+  return event
 }
 
 test('environment references preserve reports and other required events still fail', () => {
@@ -71,9 +73,9 @@ test('compaction and attempt diagnostics preserve the surface and delivered usag
   const value = snapshot()
   const baseline = buildReport([value], options).report
   const compaction = {compactionId: 'synthetic-compaction', turn: null}
-  append(value, 'compaction/start', compaction)
+  const start = append(value, 'compaction/start', compaction)
   const summary = [{type: 'text', text: 'Synthetic compaction checkpoint.'}]
-  append(value, 'compaction/summary', {
+  const summaryEvent = append(value, 'compaction/summary', {
     compactionId: compaction.compactionId,
     provider: 'synthetic-provider',
     model: 'synthetic-model',
@@ -89,7 +91,10 @@ test('compaction and attempt diagnostics preserve the surface and delivered usag
     role: 'user',
     source: {kind: 'compact-checkpoint', compactionId: compaction.compactionId},
     content: summary,
-  }, {surfaceOp: {op: 'replace', startSeq: 2, endSeq: 5}, sourceEventSeqs: [2, 3, 5]})
+  }, {
+    surfaceOp: {op: 'replace', startSeq: 2, endSeq: 5},
+    sourceEventSeqs: [start.seq, summaryEvent.seq, ...summaryEvent.data.shadowedSeqs],
+  })
   append(value, 'compaction/end', compaction)
   append(value, 'turn/start', {turn: 2})
   append(value, 'step/start', {turn: 2, step: 1})

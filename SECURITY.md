@@ -35,7 +35,7 @@ The Bundle uses a Node.js worker for cancellable snapshot analysis. It does not 
 
 **0.12.0 / DSH 0.4.0-rc.1 (2026-12-27).** The full test host audit reports 27 upstream advisories (23 high, 4 moderate) across 21 package entries. They affect the MCP client and server, `tar` and `fflate`. The audit exits 1. The findings are confined to the full host test tree in this repository. A release requires separate approval for the exact host inputs and findings. No exception covers the plugin, the slim runtime or Python dependencies.
 
-The raw audit still exits 1. Only the [reviewed host inputs and findings](config/host-dependency-risk.json) qualify as `accepted_known_risk`. Changes to the product, host, manifest, lock or findings require reassessment. Scanner failures and other dependency trees remain outside the decision. Installing this plugin leaves the host packages unchanged. The scan does not establish exploitability in a particular installation.
+The raw audit still exits 1. Only the [reviewed host inputs and findings](config/host-dependency-risk.json) qualify as `accepted_known_risk`. Changes to the product, host, manifest, lock or findings require reassessment. Scanner failures and other dependency trees remain outside the decision. Installing this plugin does not fix these upstream vulnerabilities. The scan does not establish exploitability in a particular installation.
 
 **0.11.1 / DSH 0.3.0-rc.5 decision (2026-12-25).** The maintainer accepted 27 advisories (23 high, 4 moderate) for this exact full test host. The findings affect 21 package entries, including MCP packages, `tar` and `fflate`. The decision excludes the plugin dependency tree, the slim test runtime and Python dependencies.
 
@@ -77,7 +77,7 @@ Those event-bound decisions expired when their product/dependency inputs changed
 
 ## Dependencies and failures
 
-The Bundle requires Node.js `>=24.9.0` and DSH's `commands`, `tools` and `sessionQuery` services. DSH peer ranges are declared in `package.json`. There are no additional npm runtime dependencies or install/build lifecycle scripts. The optional Python CLI is maintained separately from the native Bundle.
+The Bundle requires Node.js `^24.22.3 || >=26.13.1` and DSH's `commands`, `tools` and `sessionQuery` services. Node 25 is unsupported. DSH peer ranges are declared in `package.json`. There are no additional npm runtime dependencies or install/build lifecycle scripts. The optional Python CLI is maintained separately from the native Bundle.
 
 Missing services, worker failure, unsafe filesystem targets and oversized input stop the affected operation. The default native selection limit is 2,000 snapshots / 64 MiB serialized input, with at most two analyses running concurrently per instance; reduce the time window or filter by project rather than silently dropping sessions. Only the local profile can increase budgets. Larger session, input or heap limits force serial analysis per instance. The two report JSON files and escaped HTML are limited to 32 MiB each. Other JSON artifacts and submitted model payloads remain capped at 16 MiB. Model outputs are validated in memory before writing, including evidence ownership, enum values, privacy and prohibited completion fields. A rejected replacement preserves the prior validated output. Structured tool failures cannot be overridden by success-looking output text. Explicit fallback keeps a deterministic report marked as degraded. Failures may leave a marked partial run that can be previewed and cleaned up.
 

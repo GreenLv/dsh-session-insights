@@ -29,6 +29,26 @@ LEGACY_ANCHORS = {
 
 
 class ChangelogTests(unittest.TestCase):
+    def test_release_openings_give_matching_host_support(self):
+        versions = {}
+        for path, prefix, later in (
+            ("CHANGELOG.md", r"Supports (only )?", " and later"),
+            ("CHANGELOG.zh-CN.md", r"(仅)?支持 ", " 及更高版本"),
+        ):
+            entries = RELEASE_HEADING.split((ROOT / path).read_text(encoding="utf-8"))[1:]
+            versions[path] = []
+            for entry in entries:
+                heading, _, body = entry.partition("\n")
+                opening = re.match(prefix + r"DSH (\d+\.\d+\.\d+(?:-[\w.-]*\w)?)", body.lstrip())
+                self.assertIsNotNone(opening, f"{path} {heading} must open with the supported DSH version")
+                only, version = opening.groups()
+                newer = opening.string[opening.end():].startswith(later)
+                self.assertFalse(only and newer, heading)
+                versions[path].append((version, bool(only), newer))
+        self.assertEqual(versions["CHANGELOG.md"], versions["CHANGELOG.zh-CN.md"])
+        package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        self.assertEqual(versions["CHANGELOG.md"][0], (package["engines"]["dsh"].removeprefix(">="), False, True))
+
     def release_outline(
         self, markdown: str, language: str
     ) -> list[tuple[str, date, tuple[str, ...]]]:

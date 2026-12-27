@@ -20,6 +20,8 @@ Before upgrading the plugin or CLI, finish any analysis that uses a model. Other
 
 The full 0.4.0-rc.1 host dependency tree has known vulnerabilities. Review the [security policy](SECURITY.md#known-upstream-dependency-gap) before use.
 
+DSI 0.12.0 reads V4 sessions even when DSH records a workspace environment change (`environment/change`). The change adds no task or tool call to the counts. The environment ID stays out of reports.
+
 In a workspace with several directories, reports still group sessions by the working directory recorded in each session. Choosing one directory does not include the others.
 
 For DSH Web, run:
@@ -43,7 +45,7 @@ Open the returned `report.html` path in your browser. The plugin writes it and `
 "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.12.0
 ```
 
-If a Windows reinstall fails with `EPERM` because files are in use, close Desktop and its child host before retrying. Then run the same slash command and open the returned HTML file.
+If a Windows reinstall fails with `EPERM` because files are in use, close Desktop and its child host before retrying. Then run `/session-insights --days 30 --locale en --deterministic` in the chat box and open the returned HTML file.
 
 ## Read the report
 
