@@ -1,14 +1,14 @@
 {
   "schema": "dsi-host-risk-acceptance/v1",
-  "product_version": "0.12.0",
-  "host_version": "0.4.0-rc.1",
+  "product_version": "0.12.1",
+  "host_version": "0.4.0-rc.2",
   "authorization": {
     "decision": "accepted",
-    "recorded_on": "2026-12-27",
-    "scope": "The maintainer explicitly accepted these 27 advisories only for DSI 0.12.0 and the exact DSH 0.4.0-rc.1 test manifest, lock and reviewed findings, subject to matching rescans and all other acceptance checks."
+    "recorded_on": "2026-12-29",
+    "scope": "The maintainer explicitly accepted these 27 advisories only for DSI 0.12.1 and the exact DSH 0.4.0-rc.2 test manifest, lock and reviewed findings, subject to matching rescans and all other acceptance checks."
   },
-  "manifest_sha256": "48b910c90594028b40a499a85f575a6d54fdb31e814ca552f9953181965cc741",
-  "lock_sha256": "3acd206fb016abb3ec13d17b68e0dd06fe9cd66f3cdc2b2b9adf21fc7405a04f",
+  "manifest_sha256": "543cae4154f864b347b47f14e9460a7c91725b245ac53ae8dcdacaa824c45c97",
+  "lock_sha256": "a85201a7d58de4bb8bbd0c8f73e60a9cedce9247590d9a530809c32643e41f4a",
   "advisories": [
     "https://github.com/advisories/GHSA-25mm-r35j-6hgm",
     "https://github.com/advisories/GHSA-343g-5v7x-x325",

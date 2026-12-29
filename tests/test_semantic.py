@@ -89,7 +89,7 @@ class SemanticTests(unittest.TestCase):
             write_session(home)
             self.prepare(home, work, "--no-semantic-cache")
             manifest = semantic.load_manifest(work)
-            self.assertEqual(manifest["target_dsh_version"], "0.4.0-rc.1")
+            self.assertEqual(manifest["target_dsh_version"], "0.4.0-rc.2")
             for identity in ("v4-dsh030rc2.1", "v4-dsh030rc5.1"):
                 prior = dict(manifest, analyzer_semantics=identity)
                 (work / "manifest.json").write_text(json.dumps(prior), encoding="utf-8")

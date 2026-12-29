@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { createRequire } from "node:module";
 
-const expectedRange = ">=0.4.0-rc.1";
-const minimumAdmitted = "0.4.0-rc.1";
+const expectedRange = ">=0.4.0-rc.2";
+const minimumAdmitted = "0.4.0-rc.2";
 const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 
 // The official app-boot/market consumer evaluates DSH peer ranges with
@@ -35,8 +35,8 @@ test("market-facing DSH metadata matches the declared target range", () => {
   assert.ok(evaluatePluginCompatibility(packageJson).compatible);
 });
 
-test("version vector: 0.4.0-rc.1 floor refuses older lines and below-floor prereleases, admits later releases", () => {
-  // Refused floors: earlier release lines, alphas, rc.0 and their build
+test("version vector: 0.4.0-rc.2 floor refuses older lines and below-floor prereleases, admits later releases", () => {
+  // Refused floors: earlier release lines, alphas, rc.0, rc.1 and their build
   // metadata, while the exact floor and later prereleases/releases pass.
   for (const version of [
     "0.2.0-rc.1", "0.2.0-rc.2", "0.2.0", "0.2.1-rc.1", "0.2.1-rc.2", "0.2.1-rc.5",
@@ -47,6 +47,7 @@ test("version vector: 0.4.0-rc.1 floor refuses older lines and below-floor prere
     "0.3.0-rc.4", "0.3.0-rc.4+build.7",
     "0.3.0-rc.5", "0.3.0-rc.5+build.7", "0.3.0", "0.3.1-rc.1", "0.3.99",
     "0.4.0-alpha.1", "0.4.0-alpha.3", "0.4.0-beta.1", "0.4.0-rc.0", "0.4.0-rc.0+build.7",
+    "0.4.0-rc.1", "0.4.0-rc.1+build.7",
   ])
     assert.ok(!admitted(version), version);
   // Admitted: the floor itself, later RCs, stable releases and far-future
@@ -54,7 +55,7 @@ test("version vector: 0.4.0-rc.1 floor refuses older lines and below-floor prere
   // (range admission, never a whitelist).
   for (const version of [
     minimumAdmitted,
-    "0.4.0-rc.2", "0.4.0-rc.10",
+    "0.4.0-rc.3", "0.4.0-rc.10",
     "0.4.0",
     "0.4.1-rc.1",
     "0.5.0-rc.1",
@@ -69,7 +70,7 @@ test("version vector: 0.4.0-rc.1 floor refuses older lines and below-floor prere
 test("official app-boot precedence: engines.dsh alone decides, peers are ignored", () => {
   // dsh-app-boot's unmetRequirements checks engines.dsh first and returns its
   // issues alone; peerDependencies are not consulted when engines.dsh exists.
-  const runtime = "0.4.0-rc.1";
+  const runtime = "0.4.0-rc.2";
   const manifest = {
     ...packageJson,
     peerDependencies: {...packageJson.peerDependencies, "@deepseek-ai/dsh-agent": "<0.0.1"},
@@ -106,5 +107,14 @@ test("each README carries the Web install command", async () => {
     const document = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
     const install = document.indexOf("dsh plugin --profile web add dsh-session-insights@");
     assert.ok(install >= 0, file);
+  }
+});
+
+test("default npm peer resolution narrows prerelease admission to the same version tuple", () => {
+  for (const version of ["0.4.0-rc.2", "0.4.0-rc.3", "0.4.0-rc.10", "0.4.0", "0.5.0"])
+    assert.ok(semver.satisfies(version, expectedRange), version);
+  for (const version of ["0.4.1-rc.1", "0.5.0-rc.1"]) {
+    assert.ok(admitted(version), version);
+    assert.ok(!semver.satisfies(version, expectedRange), version);
   }
 });

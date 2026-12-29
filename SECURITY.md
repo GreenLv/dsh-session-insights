@@ -10,19 +10,19 @@ Do not open a public issue for a suspected secret leak, unsafe installer behavio
 
 Never attach real DSH sessions, reports, caches, credentials, or semantic work directories. State the affected version, platform, DSH version, privacy mode, and a minimal synthetic reproduction.
 
-## Native runtime permissions (0.12.0)
+## Native runtime permissions (0.12.1)
 
-Version 0.12.0 supports DSH `0.4.0-rc.1` and later and accepts only V4 input. DSH 0.3.x and 0.4.0 alphas are below the minimum version. Later hosts require verification of their interfaces and package resolution. Raw logs remain read-only. Migrate earlier log formats in DSH before analysis.
+Version 0.12.1 supports DSH `0.4.0-rc.2` and later and accepts only V4 input. The minimum excludes DSH 0.4.0-rc.1 and every earlier host. Later hosts require verification of their interfaces and package resolution. Raw logs remain read-only. Migrate earlier log formats in DSH before analysis.
 
 Query leases are released before Worker analysis. By default each plugin instance analyzes at most two runs concurrently and queues at most eight more. Plugin disposal cancels and awaits owned work, including queued analysis. The default 64 MiB detached-snapshot bound does not limit peak memory used by the host query service while opening a large log. The per-Worker `maxOldGenerationSizeMb` limit caps one Worker's V8 old space, not host RSS.
 
 Host recovery results `TOOL_OUTCOME_UNKNOWN` and `TOOL_NOT_STARTED` are recorded as uncertain, with side-effect caveats. Caller-cancelled calls identified by structured codes `ABORTED` and `ABORTED_BEFORE_DISPATCH` are counted separately as `tool_execution.outer_cancelled` and `inner_cancelled`. These counts do not denote successes, execution failures or approval rejections. Cancellation does not establish whether side effects occurred.
 
-rc.2 approval non-grants are structured codes under `ApprovalError`. `APPROVAL_REJECTED` is a human rejection and joins the permission-boundary cause. `APPROVAL_CANCELLED` (the approval window was cancelled without a caller cancellation) and `APPROVAL_UNAVAILABLE` (no approval service, Agent or channel could answer) are counted as their own blocked outcomes (`tool_execution.approval_cancelled`, `approval_unavailable`): not caller cancellations, not human rejections, not execution failures, and never inferred from success text or message wording.
+DSH 0.3.0-rc.2 introduced structured codes under `ApprovalError`. `APPROVAL_REJECTED` is a human rejection and joins the permission-boundary cause. `APPROVAL_CANCELLED` (the approval window was cancelled without a caller cancellation) and `APPROVAL_UNAVAILABLE` (no approval service, Agent or channel could answer) are counted as their own blocked outcomes (`tool_execution.approval_cancelled`, `approval_unavailable`): not caller cancellations, not human rejections, not execution failures, and never inferred from success text or message wording.
 
 Scheduled prompts, asynchronous question replies, subagent settlement notices and Team relay messages are counted as injected context, not user work or authorization. Background-job settlements and delegation dispatches are registry or producer records, not proof of user-task completion or resource release. In redacted and metrics modes, working-directory changes appear as project labels without raw paths.
 
-Resume binds an explicit run to its recorded selection scope. It cannot select another project or a wider privacy range, and ambiguous multi-run requests are refused with the candidate paths. Version 0.12.0 uses analysis rules `v4-dsh040rc1.1`. Complete pending semantic analyses with the version that started them, or start a new run after upgrading the plugin or standalone CLI.
+Resume binds an explicit run to its recorded selection scope. It cannot select another project or a wider privacy range, and ambiguous multi-run requests are refused with the candidate paths. Version 0.12.1 uses analysis rules `v4-dsh040rc1.1`. Complete pending semantic analyses with the version that started them, or start a new run after upgrading the plugin or standalone CLI.
 
 The Bundle uses a Node.js worker for cancellable snapshot analysis. It does not launch Python, a shell or another executable. The worker receives an empty environment and an empty `execArgv`; interpreter discovery, inherited `PYTHONPATH`, Python startup hooks and forwarding of host credentials have been removed from the native path. The host still runs with DSH's OS permissions; a worker is not an OS security sandbox.
 
@@ -33,9 +33,11 @@ The Bundle uses a Node.js worker for cancellable snapshot analysis. It does not 
 
 ## Known upstream dependency gap
 
-**0.12.0 / DSH 0.4.0-rc.1 (2026-12-27).** The full test host audit reports 27 upstream advisories (23 high, 4 moderate) across 21 package entries. They affect the MCP client and server, `tar` and `fflate`. The audit exits 1. The findings are confined to the full host test tree in this repository. The maintainer accepted these findings only for the exact DSI 0.12.0 full test host manifest, lock and reviewed report. No exception covers the plugin, the slim runtime or Python dependencies.
+**0.12.1 / DSH 0.4.0-rc.2 (2026-12-29).** The full test host audit reports 27 upstream advisories (23 high, 4 moderate) across 21 package entries. They affect the MCP client and server, `tar` and `fflate`. The audit exits 1. This scan covers the full host test tree in this repository. The maintainer accepted these findings only for the exact DSI 0.12.1 full test host manifest, lock and reviewed report. No exception covers the plugin, the slim runtime or Python dependencies.
 
 The raw audit still exits 1. Only the [reviewed host inputs and findings](config/host-dependency-risk.json) qualify as `accepted_known_risk`. Changes to the product, host, manifest, lock or findings require reassessment. Scanner failures and other dependency trees remain outside the decision. Installing this plugin does not fix these upstream vulnerabilities. The scan does not establish exploitability in a particular installation.
+
+**0.12.0 / DSH 0.4.0-rc.1 (2026-12-27).** The full test host audit reports 27 upstream advisories (23 high, 4 moderate) across 21 package entries. They affect the MCP client and server, `tar` and `fflate`. The audit exits 1. The findings are confined to the full host test tree in this repository. The maintainer accepted these findings only for the exact DSI 0.12.0 full test host manifest, lock and reviewed report. No exception covers the plugin, the slim runtime or Python dependencies.
 
 **0.11.1 / DSH 0.3.0-rc.5 decision (2026-12-25).** The maintainer accepted 27 advisories (23 high, 4 moderate) for this exact full test host. The findings affect 21 package entries, including MCP packages, `tar` and `fflate`. The decision excludes the plugin dependency tree, the slim test runtime and Python dependencies.
 

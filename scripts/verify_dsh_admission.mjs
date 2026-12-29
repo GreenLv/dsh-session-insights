@@ -29,12 +29,12 @@ if(runtimeFlagIndex>=0){
   await inspectRuntime(runtimeRoot,expectedVersion)
 }
 const manifest=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'))
-// Floor 0.4.0-rc.1, later RCs, stable, future minor/major and build metadata
+// Floor 0.4.0-rc.2, later RCs, stable, future minor/major and build metadata
 // are admitted by the declared range (forward compatibility, never a
 // whitelist). Older releases, including the 0.4 alphas, are refused.
 // Range admission does not claim a future host has been executed or that
 // unknown required events are accepted.
-const admitted=['0.4.0-rc.1','0.4.0-rc.1+build.7','0.4.0-rc.2','0.4.0-rc.10','0.4.0','0.4.1-rc.1','0.5.0-rc.1','1.0.0']
+const admitted=['0.4.0-rc.2','0.4.0-rc.2+build.7','0.4.0-rc.3','0.4.0-rc.10','0.4.0','0.4.1-rc.1','0.5.0-rc.1','1.0.0']
 for(const version of admitted)assert.equal(evaluatePluginCompatibility(manifest,{},version),undefined,version)
 const belowFloor=[
   '0.2.0','0.2.0-rc.1','0.2.0-rc.2','0.2.1-rc.1','0.2.1-rc.2','0.2.1-rc.5','0.2.1',
@@ -45,6 +45,7 @@ const belowFloor=[
   '0.3.0-rc.4','0.3.0-rc.4+build.7',
   '0.3.0-rc.5','0.3.0-rc.5+build.7','0.3.0','0.3.1-rc.1','0.3.99',
   '0.4.0-alpha.1','0.4.0-alpha.3','0.4.0-beta.1','0.4.0-rc.0','0.4.0-rc.0+build.7',
+  '0.4.0-rc.1','0.4.0-rc.1+build.7',
 ]
 for(const version of belowFloor)assert.ok(evaluatePluginCompatibility(manifest,{},version),version)
 for(const version of ['not-a-version','0.2'])assert.throws(()=>evaluatePluginCompatibility(manifest,{},version))

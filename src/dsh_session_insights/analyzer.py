@@ -36,7 +36,7 @@ from .v4 import IDENTITY, validate_records
 
 SCHEMA_VERSION = 1
 SCHEMA_ID = "dsh-session-insights/1"
-ANALYZER_VERSION = "0.12.0-v4-dsh040rc1.1"
+ANALYZER_VERSION = "0.12.1-v4-dsh040rc1.1"
 FAILURE_RULE_VERSION = "5.1.0"
 # Bumped whenever the selected log generation or the parse rules that feed a
 # cached session change, so a stale cache cannot mask a generation upgrade.
@@ -150,7 +150,7 @@ DSH_V4_EXT_RECORD_TYPES = {
 # Host 0.2.2-rc.2 adds the team-mode lifecycle (`{ enabled: boolean }`) to the
 # same V4 format. It records team configuration/context only: it never counts
 # as a new user task, an authorization or a completion. The vocabulary is the
-# official 0.4.0-rc.1 catalog exactly — there is no dual-host union or per-version
+# official 0.4.0-rc.2 catalog exactly — there is no dual-host union or per-version
 # subset exemption: unknown required events keep the explicit rejection.
 DSH_RC2_RECORD_TYPES = {"team/mode"}
 # Host 0.3.0-rc.2 keeps format V4 and adds non-surface interaction records:

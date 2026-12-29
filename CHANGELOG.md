@@ -6,6 +6,20 @@
 
 Releases are listed newest first. The [archive](https://github.com/GreenLv/dsh-session-insights/blob/5b15ba6f3a3c8640359d70c26b0a4d27e4433825/CHANGELOG.md) records the detailed history through 0.10.0.
 
+## 0.12.1 - 2026-12-29
+
+Supports DSH 0.4.0-rc.2 and later. The verification target is 0.4.0-rc.2.
+
+### Upgrade and compatibility
+
+- Keep DSI 0.12.0 while using DSH 0.4.0-rc.1. Existing V4 logs and saved reports need no migration. Finish pending model-assisted analyses with the version that started them, or start a new analysis after upgrading.
+
+### Security
+
+- The full test host audit still reports 27 upstream advisories (23 high and 4 moderate). The maintainer's decision applies only to the host manifest, lock and findings reviewed for 0.12.1.
+
+[Upgrade and risk notes](docs/releases/v0.12.1.md)
+
 ## 0.12.0 - 2026-12-27
 
 Supports DSH 0.4.0-rc.1 and later. The verification target is 0.4.0-rc.1.

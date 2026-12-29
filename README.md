@@ -14,20 +14,20 @@ In this example, **18 tool calls failed** across **12 of 122 synthetic sessions*
 
 ## Quick start
 
-The 0.12.0 plugin supports DSH `0.4.0-rc.1` and later. This release targets 0.4.0-rc.1 for testing. Check the host interfaces and dependencies separately on later versions. If you still use DSH 0.3.0-rc.5, keep DSI 0.11.1 until you upgrade DSH. The plugin uses the host’s Cordis runtime (`~4.3.0`) and requires Node.js `^24.22.3 || >=26.13.1`. Node 25 is unsupported. The plugin runs without Python.
+The 0.12.1 plugin supports DSH `0.4.0-rc.2` and later. This release targets 0.4.0-rc.2 for testing. Check the host interfaces and dependencies separately on later versions. If you still use DSH 0.4.0-rc.1, keep DSI 0.12.0 until you upgrade DSH. The plugin uses the host’s Cordis runtime (`~4.3.0`) and requires Node.js `^24.22.3 || >=26.13.1`. Node 25 is unsupported. The plugin runs without Python.
 
 Before upgrading the plugin or CLI, finish any analysis that uses a model. Otherwise, start a new analysis after upgrading.
 
-The full 0.4.0-rc.1 host dependency tree has known vulnerabilities. Review the [security policy](SECURITY.md#known-upstream-dependency-gap) before use.
+The full 0.4.0-rc.2 host dependency tree has known vulnerabilities. Review the [security policy](SECURITY.md#known-upstream-dependency-gap) before use.
 
-DSI 0.12.0 reads V4 sessions even when DSH records a workspace environment change (`environment/change`). The change adds no task or tool call to the counts. The environment ID stays out of reports.
+DSI reads V4 sessions even when DSH records a workspace environment change (`environment/change`). The change adds no task or tool call to the counts. The environment ID stays out of reports.
 
 In a workspace with several directories, reports still group sessions by the working directory recorded in each session. Choosing one directory does not include the others.
 
 For DSH Web, run:
 
 ```bash
-dsh plugin --profile web add dsh-session-insights@0.12.0
+dsh plugin --profile web add dsh-session-insights@0.12.1
 dsh web
 ```
 
@@ -42,7 +42,7 @@ Open the returned `report.html` path in your browser. The plugin writes it and `
 **Desktop.** Install the same package with the official app's plugin controls. On macOS you can also use the app's bundled CLI:
 
 ```bash
-"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.12.0
+"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" plugin --profile desktop add dsh-session-insights@0.12.1
 ```
 
 If a Windows reinstall fails with `EPERM` because files are in use, close Desktop and its child host before retrying. Then run `/session-insights --days 30 --locale en --deterministic` in the chat box and open the returned HTML file.
@@ -111,7 +111,7 @@ Use `--max-sessions` and `--max-input-mib` to lower limits for one run. The prep
 
 ## DSH compatibility
 
-DSH `0.4.0-rc.1` is the verification target for 0.12.0. Later hosts qualify under the same version range and need separate verification of their interfaces and package resolution. See the [0.12.0 upgrade notes](docs/releases/v0.12.0.md).
+DSH `0.4.0-rc.2` is the verification target for 0.12.1. Later hosts qualify under the same version range and need separate verification of their interfaces and package resolution. See the [0.12.1 upgrade notes](docs/releases/v0.12.1.md).
 
 The CLI rebuilds its local analysis cache as needed. Existing V4 logs and saved reports stay intact.
 

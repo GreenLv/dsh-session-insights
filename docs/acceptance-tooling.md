@@ -1,15 +1,15 @@
 # Acceptance tooling and CI coverage
 
 The source CI runs the Python suite for each declared OS/Python combination.
-Every cell installs and names the single current rc.1 runtime
-(`tests/dsh-runtime`, exact `0.4.0-rc.1`); there is no separate compatibility
+Every cell installs and names the single current rc.2 runtime
+(`tests/dsh-runtime`, exact `0.4.0-rc.2`); there is no separate compatibility
 runtime and no compatibility lane. The Node suite runs in each DSH contract
 cell. The contract cells cover the Node 24.22.3 floor on Linux, macOS and
-Windows plus one Linux Node 26.13.1 probe of the same rc.1 host.
+Windows plus one Linux Node 26.13.1 probe of the same rc.2 host.
 Target-sensitive tests check the resolved package identity; a matrix label
 alone is not evidence of the runtime actually used.
 
-The dependency audit binds root production/full, the exact rc.1 runtime/host trees, and Python separately. Root and runtime findings fail. A host finding requires an explicit maintainer decision bound to the current product/host version, manifest/lock hashes and reviewed report. Earlier decisions are historical. If the exact findings are accepted, the raw host scan retains exit 1 and the result is `accepted_known_risk`. Scanner errors, missing captures, changed inputs and unreviewed findings fail.
+The dependency audit binds root production/full, the exact rc.2 runtime/host trees, and Python separately. Root and runtime findings fail. A host finding requires an explicit maintainer decision bound to the current product/host version, manifest/lock hashes and reviewed report. Earlier decisions are historical. If the exact findings are accepted, the raw host scan retains exit 1 and the result is `accepted_known_risk`. Scanner errors, missing captures, changed inputs and unreviewed findings fail.
 
 The session check writes an `environment/change` event with the official JSONL provider and reads it through a new session query. The analyzer tests cover directory selection and privacy separately.
 

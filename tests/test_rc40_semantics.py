@@ -1,4 +1,4 @@
-"""Report regressions for V4 events and diagnostic fields in DSH 0.4.0-rc.1."""
+"""Report regressions for V4 events and diagnostic fields in DSH 0.4.0-rc.2."""
 
 import copy
 import json
