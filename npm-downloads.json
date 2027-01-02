@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
   "renderer_version": 3,
-  "generated_at": "2027-01-01T13:06:12.861Z",
-  "data_through": "2026-12-31",
+  "generated_at": "2027-01-02T11:42:28.183Z",
+  "data_through": "2027-01-01",
   "period": {
     "start": "2026-08-22",
-    "end": "2026-12-31"
+    "end": "2027-01-01"
   },
   "title": "dsh-session-insights npm download history",
   "project": "dsh-session-insights",
@@ -16,7 +16,7 @@
       "label": "dsh-session-insights",
       "color": "#2563eb",
       "start": "2026-08-22",
-      "total": 13624,
+      "total": 13683,
       "downloads": [
         {
           "day": "2026-08-22",
@@ -677,6 +677,11 @@
           "day": "2026-12-31",
           "downloads": 85,
           "cumulative": 13624
+        },
+        {
+          "day": "2027-01-01",
+          "downloads": 59,
+          "cumulative": 13683
         }
       ]
     }
@@ -1341,22 +1346,27 @@
       "day": "2026-12-31",
       "downloads": 85,
       "cumulative": 13624
+    },
+    {
+      "day": "2027-01-01",
+      "downloads": 59,
+      "cumulative": 13683
     }
   ],
   "sources": [
     {
       "package": "dsh-session-insights",
       "start": "2026-08-22",
-      "end": "2026-12-31",
-      "range": "https://api.npmjs.org/downloads/range/2026-08-22:2026-12-31/dsh-session-insights",
-      "point": "https://api.npmjs.org/downloads/point/2026-08-22:2026-12-31/dsh-session-insights"
+      "end": "2027-01-01",
+      "range": "https://api.npmjs.org/downloads/range/2026-08-22:2027-01-01/dsh-session-insights",
+      "point": "https://api.npmjs.org/downloads/point/2026-08-22:2027-01-01/dsh-session-insights"
     }
   ],
-  "observation_through": "2026-12-31",
+  "observation_through": "2027-01-01",
   "settlement": {
     "mode": "latest-available-day",
     "latest_day_status": "provisional",
-    "stable_through": "2026-12-30",
+    "stable_through": "2026-12-31",
     "minimum_age_days": 2,
     "minimum_observation_span_hours": 12
   },
